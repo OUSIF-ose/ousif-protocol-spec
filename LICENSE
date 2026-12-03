@@ -1,0 +1,17 @@
+OUSIF Protocol Specification - Dual License Notice
+
+Copyright (c) 2026 OUSIF Community
+
+1. Documentation and specification documents (including Markdown text, diagrams and normative descriptions) in this repository are licensed under the Creative Commons Attribution 4.0 International License (CC BY 4.0).
+   You may share and adapt the material, even commercially, provided you give appropriate credit to OUSIF Community and indicate changes.
+   Full legal code: https://creativecommons.org/licenses/by/4.0/legalcode
+
+2. Reference code, schemas and tooling (including JSON Schema, Protobuf definitions and scripts) in this repository are licensed under the Apache License, Version 2.0 (the "License");
+   you may not use them except in compliance with the License.
+   You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+   Unless required by applicable law or agreed to in writing, software distributed under the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the License for the specific language governing permissions and limitations under the License.
+
+Attribution: OUSIF Community - https://github.com/chinesecalvin8282/ousif-protocol-spec
