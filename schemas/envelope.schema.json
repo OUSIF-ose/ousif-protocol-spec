@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ousif.org/schemas/v1/envelope.schema.json",
+  "title": "OUSIF V1 message envelope (draft)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "spec_version", "cluster", "cluster_version", "message_type", "name",
+    "message_id", "transaction_id", "source", "target", "sequence",
+    "occurred_at", "sent_at", "expires_at", "trace_id", "payload"
+  ],
+  "properties": {
+    "spec_version": { "const": "1.0" },
+    "cluster": { "type": "string", "pattern": "^(C|C-|S)[A-Z0-9-]*$" },
+    "cluster_version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
+    "message_type": { "enum": ["COMMAND", "COMMAND_ACCEPTED", "COMMAND_RESULT", "TELEMETRY", "EVENT", "PROPERTY", "LEASE", "GOVERNANCE"] },
+    "name": { "type": "string", "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)*$" },
+    "message_id": { "type": "string", "format": "uuid" },
+    "transaction_id": { "type": "string", "minLength": 8, "maxLength": 128 },
+    "correlation_id": { "type": ["string", "null"] },
+    "source": { "$ref": "#/$defs/endpoint" },
+    "target": { "$ref": "#/$defs/endpoint" },
+    "sequence": { "type": "integer", "minimum": 0 },
+    "occurred_at": { "type": "string", "format": "date-time" },
+    "sent_at": { "type": "string", "format": "date-time" },
+    "expires_at": { "type": "string", "format": "date-time" },
+    "state_version": { "type": "integer", "minimum": 0 },
+    "precondition": { "type": ["string", "null"] },
+    "auth_context": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "subject": { "type": "string" },
+        "credential_id": { "type": "string" },
+        "scopes": { "type": "array", "items": { "type": "string" }, "uniqueItems": true },
+        "lease_id": { "type": ["string", "null"] },
+        "lease_generation": { "type": "integer", "minimum": 0 },
+        "auth_version": { "type": "string" }
+      }
+    },
+    "trace_id": { "type": "string", "minLength": 8, "maxLength": 128 },
+    "payload": { "type": "object" },
+    "signature": { "type": ["string", "null"], "contentEncoding": "base64" }
+  },
+  "$defs": {
+    "endpoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "tenant_id", "kind"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "tenant_id": { "type": "string", "pattern": "^[a-z][a-z0-9_-]{0,63}$" },
+        "kind": { "enum": ["device", "adapter", "platform", "operator", "regulator", "agent", "simulator"] }
+      }
+    }
+  }
+}

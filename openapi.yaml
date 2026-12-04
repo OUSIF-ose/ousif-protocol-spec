@@ -1,0 +1,202 @@
+openapi: 3.1.0
+info:
+  title: OUSIF Connector Northbound API
+  version: 0.7.0-draft.0
+  description: Reference implementation API for simulated interconnection, command transactions, control leases and audit. No live-device compatibility is implied.
+servers:
+  - url: /
+paths:
+  /healthz:
+    get:
+      operationId: health
+      security: []
+      responses:
+        '200': { description: Service health, content: { application/json: { schema: { type: object } } } }
+  /connector/v1/{tenant}/system:
+    get:
+      operationId: getSystem
+      parameters: [{ $ref: '#/components/parameters/Tenant' }]
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/Error' } }
+  /connector/v1/{tenant}/devices:
+    get:
+      operationId: listDevices
+      parameters: [{ $ref: '#/components/parameters/Tenant' }]
+      responses: { '200': { $ref: '#/components/responses/Data' } }
+    post:
+      operationId: registerDevice
+      parameters: [{ $ref: '#/components/parameters/Tenant' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [device_id, name, profile_id, adapter_id, simulation]
+              properties:
+                device_id: { type: string }
+                name: { type: string }
+                profile_id: { type: string }
+                adapter_id: { type: string }
+                simulation: { const: true }
+                data_level: { enum: [L0, L1, L2, L3], default: L1 }
+      responses: { '201': { $ref: '#/components/responses/Data' }, '403': { $ref: '#/components/responses/Error' } }
+  /connector/v1/{tenant}/telemetry:
+    post:
+      operationId: reportTelemetry
+      parameters: [{ $ref: '#/components/parameters/Tenant' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [device_id, message_id]
+              properties:
+                device_id: { type: string }
+                message_id: { type: string }
+                sequence: { type: integer, minimum: 0 }
+                occurred_at: { type: string, format: date-time }
+                payload: { type: object }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '404': { $ref: '#/components/responses/Error' } }
+  /connector/v1/{tenant}/adapters:
+    get:
+      operationId: listAdapters
+      parameters: [{ $ref: '#/components/parameters/Tenant' }]
+      responses: { '200': { $ref: '#/components/responses/Data' } }
+  /connector/v1/{tenant}/adapters/{adapter}/ingest:
+    post:
+      operationId: ingestAdapterMessage
+      parameters: [{ $ref: '#/components/parameters/Tenant' }, { name: adapter, in: path, required: true, schema: { type: string } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [device_id, message]
+              properties:
+                device_id: { type: string }
+                topic: { type: string }
+                message: { type: object }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '404': { $ref: '#/components/responses/Error' } }
+  /connector/v1/{tenant}/tasks:
+    get:
+      operationId: listTasks
+      parameters: [{ $ref: '#/components/parameters/Tenant' }]
+      responses: { '200': { $ref: '#/components/responses/Data' } }
+    post:
+      operationId: dispatchTask
+      description: ACCEPTED is not SUCCEEDED. Replaying the same source, transaction and action with an identical business request returns the existing task; a different request is rejected.
+      parameters: [{ $ref: '#/components/parameters/Tenant' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DispatchRequest' }
+      responses:
+        '200': { $ref: '#/components/responses/Data' }
+        '409': { description: Lease or idempotency conflict, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '410': { description: Command expired, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /connector/v1/{tenant}/tasks/{transaction}/results:
+    post:
+      operationId: reportTaskResult
+      parameters: [{ $ref: '#/components/parameters/Tenant' }, { name: transaction, in: path, required: true, schema: { type: string } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [state]
+              properties:
+                state: { enum: [RUNNING, PAUSED, SUCCEEDED, FAILED, CANCELLED, ABORTED, EXPIRED, UNKNOWN] }
+                result: { type: ['object', 'null'] }
+                evidence_id: { type: string }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '409': { $ref: '#/components/responses/Error' } }
+  /connector/v1/{tenant}/leases:
+    post:
+      operationId: acquireLease
+      parameters: [{ $ref: '#/components/parameters/Tenant' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [device_id, owner]
+              properties:
+                device_id: { type: string }
+                owner: { type: string }
+                ttl_seconds: { type: integer, minimum: 5, maximum: 300, default: 60 }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '409': { $ref: '#/components/responses/Error' } }
+  /connector/v1/{tenant}/leases/{lease}:
+    delete:
+      operationId: releaseLease
+      parameters: [{ $ref: '#/components/parameters/Tenant' }, { name: lease, in: path, required: true, schema: { type: string } }]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties: { owner: { type: string }, device_id: { type: string } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '404': { $ref: '#/components/responses/Error' } }
+  /connector/v1/{tenant}/audit:
+    get:
+      operationId: listAudit
+      parameters: [{ $ref: '#/components/parameters/Tenant' }]
+      responses: { '200': { $ref: '#/components/responses/Data' } }
+  /connector/v1/{tenant}/scenarios/{scene}/run:
+    post:
+      operationId: runScenario
+      parameters: [{ $ref: '#/components/parameters/Tenant' }, { name: scene, in: path, required: true, schema: { enum: [S1, S2, S3] } }]
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/Error' } }
+components:
+  securitySchemes:
+    ApiKey:
+      type: apiKey
+      in: header
+      name: X-API-Key
+      description: Optional in local simulation; required when the deployment configures OUSIF_API_KEY.
+  parameters:
+    Tenant:
+      name: tenant
+      in: path
+      required: true
+      schema: { type: string, pattern: '^[a-z][a-z0-9_-]{0,63}$' }
+  schemas:
+    DispatchRequest:
+      type: object
+      required: [device_id, action]
+      properties:
+        device_id: { type: string }
+        action: { enum: [status.query, patrol.start, inspection.start, delivery.start, guide.start, safety.stop] }
+        transaction_id: { type: string }
+        issuer: { type: string, default: demo-operator }
+        expires_at: { type: string, format: date-time }
+        lease_id: { type: ['string', 'null'] }
+        lease_generation: { type: integer, minimum: 0 }
+        payload: { type: object }
+    Error:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code: { type: string }
+            message: { type: string }
+            details: {}
+        request_id: { type: string }
+  responses:
+    Data:
+      description: Successful data response
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              data: {}
+              request_id: { type: string }
+    Error:
+      description: Error response
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+security: []
