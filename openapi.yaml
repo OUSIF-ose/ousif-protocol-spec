@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: OUSIF Connector Northbound API
-  version: 0.7.0-draft.0
+  version: 0.7.0-draft.1
   description: Reference implementation API for simulated interconnection, command transactions, control leases and audit. No live-device compatibility is implied.
 servers:
   - url: /
@@ -140,6 +140,78 @@ paths:
               type: object
               properties: { owner: { type: string }, device_id: { type: string } }
       responses: { '200': { $ref: '#/components/responses/Data' }, '404': { $ref: '#/components/responses/Error' } }
+  /connector/v1/{tenant}/teleop/sessions:
+    post:
+      operationId: createTeleopSession
+      description: Creates an in-memory simulated teleoperation session. Restart invalidates sessions; only adapters declaring a teleop policy are eligible.
+      parameters: [{ $ref: '#/components/parameters/Tenant' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [device_id, owner]
+              properties:
+                device_id: { type: string }
+                owner: { type: string, minLength: 2, maxLength: 128 }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '409': { $ref: '#/components/responses/Error' } }
+  /connector/v1/{tenant}/teleop/sessions/{session}/heartbeat:
+    post:
+      operationId: heartbeatTeleopSession
+      description: Strictly increasing sequence; server-assigned 250 ms command validity for D1; heartbeat does not create audit records. A 1200 ms heartbeat gap triggers zero velocity and lease release.
+      parameters: [{ $ref: '#/components/parameters/Tenant' }, { name: session, in: path, required: true, schema: { type: string } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [sequence, command]
+              properties:
+                sequence: { type: integer, minimum: 1 }
+                client_sent_at: { type: string, format: date-time }
+                command:
+                  type: object
+                  required: [linear_x_m_s, angular_z_rad_s]
+                  properties:
+                    linear_x_m_s: { type: number, minimum: -1, maximum: 1 }
+                    angular_z_rad_s: { type: number, minimum: -0.5, maximum: 0.5 }
+                    lateral_y_m_s: { type: number, const: 0 }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/Error' }, '409': { $ref: '#/components/responses/Error' }, '410': { $ref: '#/components/responses/Error' } }
+  /connector/v1/{tenant}/teleop/sessions/{session}/action:
+    post:
+      operationId: dispatchTeleopAction
+      parameters: [{ $ref: '#/components/parameters/Tenant' }, { name: session, in: path, required: true, schema: { type: string } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action]
+              properties:
+                action: { enum: [robot.stand, robot.lie, robot.stop, safety.stop] }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/Error' }, '410': { $ref: '#/components/responses/Error' } }
+  /connector/v1/{tenant}/teleop/sessions/{session}/stop:
+    post:
+      operationId: stopTeleopSession
+      description: Software stop only. It is not a hardware emergency stop and does not replace onsite controller or apparatus procedures.
+      parameters: [{ $ref: '#/components/parameters/Tenant' }, { name: session, in: path, required: true, schema: { type: string } }]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason: { type: string }
+                safety: { type: boolean, default: false }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '410': { $ref: '#/components/responses/Error' } }
+  /connector/v1/{tenant}/teleop/sessions/{session}:
+    delete:
+      operationId: endTeleopSession
+      parameters: [{ $ref: '#/components/parameters/Tenant' }, { name: session, in: path, required: true, schema: { type: string } }]
+      responses: { '200': { $ref: '#/components/responses/Data' }, '410': { $ref: '#/components/responses/Error' } }
   /connector/v1/{tenant}/audit:
     get:
       operationId: listAudit
@@ -169,7 +241,7 @@ components:
       required: [device_id, action]
       properties:
         device_id: { type: string }
-        action: { enum: [status.query, patrol.start, inspection.start, delivery.start, guide.start, safety.stop] }
+        action: { enum: [status.query, patrol.start, inspection.start, delivery.start, guide.start, guide.pause, guide.resume, guide.stop, speech.play, robot.stand, robot.lie, robot.stop, safety.stop] }
         transaction_id: { type: string }
         issuer: { type: string, default: demo-operator }
         expires_at: { type: string, format: date-time }

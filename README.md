@@ -10,7 +10,7 @@
 |---|---|
 | `ousif/v1/ousif_v1.proto` | 统一信封、设备、能力、遥测、命令、结果与租约的 Protobuf 语义基线 |
 | `schemas/envelope.schema.json` | JSON 消息的 Draft 2020-12 校验定义 |
-| `openapi.yaml` | 当前 Node.js 参考实现的北向 REST API |
+| `openapi.yaml` | 当前 Node.js 参考实现的北向 REST API，含 D1 远遥会话和 X2 导览动作 |
 | `asyncapi.yaml` | MQTT 5.0 over TLS 的候选 Topic 与消息边界 |
 | `MIGRATION.md` | 旧字段、状态、Topic 与证据语义的迁移要求 |
 
