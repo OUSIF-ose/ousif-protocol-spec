@@ -40,7 +40,7 @@ OUSIF（开放式无人系统接口标准体系）用适配器把厂商私有协
 
 ## 参与共建
 
-协议变更需 Protocol SIG 评审，并附 `ousif-conformance-suite` 测试用例；CLA/DCO 双轨。开发者指南：https://152.136.39.242/ousif/ousif-adapter-kit.zip 。GitHub/Gitee 通过镜像工作流对齐。
+协议变更需 Protocol SIG 评审，并附 `ousif-conformance-suite` 测试用例；CLA/DCO 双轨。接入工具包：https://github.com/OUSIF-ose/ousif-cli/releases/download/adapter-kit-v0.6.0/ousif-adapter-kit.zip 。GitHub/Gitee 通过镜像工作流对齐。
 
 ## 许可
 
