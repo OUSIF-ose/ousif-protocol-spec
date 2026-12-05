@@ -7,18 +7,20 @@ const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
 const failures = [];
 const check = (condition, message) => { if (!condition) failures.push(message); };
 
+const targetTopic = 'ousif/{tenant_id}/{device_type}/{device_id}/{message_type}/{direction}';
+const legacyTopic = 'ousif/v1/{tenant_id}/{device_id}/{channel}/{direction}';
 const pairs = [
   {
     zh: 'README.md', en: 'README.en.md',
-    shared: ['CC BY 4.0', 'Apache-2.0', 'L0–L3', 'ACCEPTED', 'SUCCEEDED', 'COMPLETED', 'ousif/v1/{tenant_id}/{device_id}/{channel}/{direction}', 'result=0'],
-    zhTerms: ['文件地图', '本草案修正的冲突', '当前校验', '参与修订', '完整英文版'],
-    enTerms: ['File map', 'Conflicts resolved by this draft', 'Current validation', 'Contribute to a revision', 'full English translation'],
+    shared: ['CC BY 4.0', 'Apache-2.0', 'L0–L3', 'Level 1', 'Level 2', 'Level 3', 'ACCEPTED', 'SUCCEEDED', 'COMPLETED', targetTopic, legacyTopic, 'result=0', 'Open Unmanned Systems Interconnection Framework', 'Open Unmanned Systems Interface Framework'],
+    zhTerms: ['修订版蓝本基线', '文件地图', '本草案修正的冲突', '命令、属性、事件', '当前校验', '参与修订', '完整英文版'],
+    enTerms: ['Revised-blueprint baseline', 'File map', 'Conflicts resolved by this draft', 'commands, attributes and events', 'Current validation', 'Contribute to a revision', 'full English translation'],
   },
   {
     zh: 'MIGRATION.md', en: 'MIGRATION.en.md',
-    shared: ['D0–D3', 'DATA_L0–DATA_L3', 'GREEN / YELLOW / RED / UNKNOWN', 'SUCCEEDED / FAILED / CANCELLED / ABORTED / EXPIRED', 'google.protobuf.Timestamp', 'simulation=true', 'result=0', 'ousif/v1/{tenant_id}/{device_id}/{channel}/{direction}'],
-    zhTerms: ['数据分级与风险分离', '命令事务', 'Topic 与版本', '统一信封', '模拟与实机证据', '完整英文版'],
-    enTerms: ['Separate data levels from risk', 'Command transactions', 'Topics and versions', 'Unified envelope', 'Simulated and live-device evidence', 'full English translation'],
+    shared: ['D0–D3', 'DATA_L0–DATA_L3', 'GREEN / YELLOW / RED / UNKNOWN', 'SUCCEEDED / FAILED / CANCELLED / ABORTED / EXPIRED', 'google.protobuf.Timestamp', 'simulation=true', 'result=0', targetTopic, legacyTopic, 'CAP-L*', 'DATA-L*', 'CERT-L*', 'RISK-*', 'SHA-256', '0-RTT'],
+    zhTerms: ['数据分级与风险分离', '命令事务', 'Topic 与版本', '统一信封', '安全算法与遗留文本', '模拟与实机证据', '完整英文版'],
+    enTerms: ['Separate data levels from risk', 'Command transactions', 'Topics and versions', 'Unified envelope', 'Security algorithms and legacy wording', 'Simulated and live-device evidence', 'full English translation'],
   },
 ];
 
@@ -37,8 +39,14 @@ for (const pair of pairs) {
   check(!zh.includes('L0–D3') && !en.includes('L0–D3'), `${pair.zh}/${pair.en}: invalid range L0–D3 found`);
   console.log(`CHECKED ${pair.zh} <-> ${pair.en}: ${pair.shared.length} shared tokens`);
 }
+
+const asyncApi = read('asyncapi.yaml');
+check(asyncApi.includes(`address: ${targetTopic}`), 'asyncapi.yaml: revised-blueprint target topic missing');
+check(asyncApi.includes('device_type:') && asyncApi.includes('message_type:'), 'asyncapi.yaml: target topic parameters missing');
+check(!asyncApi.includes(`address: ${legacyTopic}`), 'asyncapi.yaml: legacy topic must not remain the target address');
+
 if (failures.length) {
   console.error(failures.map((item) => `FAIL ${item}`).join('\n'));
   process.exit(1);
 }
-console.log('PASS bilingual protocol documentation: links, identifiers, ranges, evidence semantics and required sections are aligned.');
+console.log('PASS bilingual protocol documentation and AsyncAPI: blueprint baseline, migration, evidence and safety semantics are aligned.');

@@ -2,9 +2,20 @@
 
 > Machine-readable contract drafts for OUSIF messages, devices, capabilities, command transactions, leases and transport boundaries.
 >
+> Dual naming: **Open Unmanned Systems Interconnection Framework** addresses system and scenario interconnection; **Open Unmanned Systems Interface Framework** addresses product-interface standardization. Both names share the same `.proto` contracts.
+>
 > This is the full English translation of [`README.md`](README.md). The Chinese document is the working source of truth; both language versions must be updated in the same change.
 
 Specification documents are licensed under CC BY 4.0; code and schemas are licensed under Apache-2.0. See [LICENSE](LICENSE).
+
+## Revised-blueprint baseline
+
+This repository follows the revised *OUSIF System Architecture Plan*, *OUSIF Connector Platform Construction Plan*, *OUSIF Standards Project Master List* and three scenario volumes. Engineering enhancements already reviewed and confirmed are retained:
+
+- The five-level object model is scenario → function → device type → device category → device definition. A capability cluster comprises **commands, attributes and events**; the legacy “attributes / events / services” device-model wording must not replace this cluster model.
+- Capability levels are **Level 1 basic onboarding, Level 2 remote control and Level 3 intelligent collaboration**. Data-protection levels are **L0–L3**, while conformance-certification levels are **L1–L4**. These are separate models; “L1” alone is not an unambiguous claim.
+- The target southbound topic is `ousif/{tenant_id}/{device_type}/{device_id}/{message_type}/{direction}`. The unified envelope's `spec_version` carries the protocol version. The existing `ousif/v1/{tenant_id}/{device_id}/{channel}/{direction}` form is accepted only as an explicit migration input; see [MIGRATION.md](MIGRATION.md).
+- The 18-character code comprising 2 type digits, 4 vendor digits and 12 serial digits is a candidate internal interconnection identifier proposed by the blueprint and remains subject to consensus at a standards meeting. It does not replace a statutory unique product identifier, real-name registration number or vendor serial number.
 
 ## File map
 
@@ -13,8 +24,8 @@ Specification documents are licensed under CC BY 4.0; code and schemas are licen
 | `ousif/v1/ousif_v1.proto` | Protobuf semantic baseline for the unified envelope, devices, capabilities, telemetry, commands, results and leases |
 | `schemas/envelope.schema.json` | JSON Schema Draft 2020-12 validation definition for JSON messages |
 | `openapi.yaml` | Northbound REST API of the current Node.js reference implementation, including D1 teleoperation sessions and X2 guide actions |
-| `asyncapi.yaml` | Candidate MQTT 5.0 over TLS topics and message boundaries |
-| `MIGRATION.md` | Migration requirements for legacy fields, states, topics and evidence semantics |
+| `asyncapi.yaml` | Draft MQTT 5.0 over TLS binding and message boundaries for the revised blueprint's target topic |
+| `MIGRATION.md` | Migration requirements for legacy fields, states, topics, security wording and evidence semantics |
 | `README.en.md` | Full English translation of this document |
 | `MIGRATION.en.md` | Full English translation of the migration guide |
 
@@ -23,16 +34,17 @@ Specification documents are licensed under CC BY 4.0; code and schemas are licen
 - Data-protection levels are unified as **L0–L3**; D0–D3 is no longer mixed into the model. Risk scores and risk bands are modeled independently.
 - `ACCEPTED` only indicates acceptance. Task outcomes are reported separately using terminal states such as `SUCCEEDED`; legacy `COMPLETED` is retained only as a migration alias.
 - `UNKNOWN` is used when the outcome is uncertain. Resources are retained for reconciliation; a timeout is not automatically treated as a failure.
-- The candidate topic is `ousif/v1/{tenant_id}/{device_id}/{channel}/{direction}`. Any legacy format must pass through an explicit compatibility layer.
+- The blueprint target topic and the running site's legacy six-segment topic are registered separately. Legacy forms require an explicit compatibility mapping and must never cause a control message to be written twice.
 - Vendor service `result=0`, simulated execution, a verified device action and formal certification are different levels of evidence.
+- MD5, passwords in business messages and 0-RTT for control traffic appear in isolated copied remnants of the blueprint but are not implementation requirements. The required security revisions are recorded in `ousif-docs/STANDARD_REVIEW_2026-12-04.md`.
 
-These changes are **revision candidates** and do not imply approval by the responsible standards organization. Profile freezing, automatic prose generation, cross-language binding publication and full conformance certification must still follow the change process.
+These changes are **revision candidates** and do not imply approval by the responsible standards organization. Profile freezing, automatic prose generation, cross-language binding publication and full conformance certification must still follow the change process. The current Node.js engineering draft, the historical Python simulator and the blueprint target architecture must be labelled separately; none may be used as delivery evidence for another.
 
 ## Current validation
 
 The current contracts have passed Protobuf parsing and syntax parsing of OpenAPI, AsyncAPI and JSON Schema. CI should additionally cover cross-language compilation, sample-message schema validation, generated-prose comparison and negative tests. Successful parsing is not a substitute for semantic review.
 
-`scripts/check-bilingual.mjs` checks reciprocal links, shared identifiers, data-level ranges, topics, evidence semantics and required sections across the Chinese and English versions. After editing `README.md` / `README.en.md` or `MIGRATION.md` / `MIGRATION.en.md`, run:
+`scripts/check-bilingual.mjs` checks reciprocal links, shared identifiers, data-level ranges, the blueprint target topic, the legacy topic, evidence semantics and required sections across the Chinese and English versions. After editing `README.md` / `README.en.md` or `MIGRATION.md` / `MIGRATION.en.md`, run:
 
 ```bash
 npm test
@@ -42,6 +54,6 @@ The same check runs through `check-bilingual.yml` on pushes, pull requests and m
 
 ## Contribute to a revision
 
-Submit the scenario, problem, scope of impact, field-level change, compatibility strategy and test evidence. Any change to real control semantics must also describe local safety behavior, leases, authorization, expiry and human takeover.
+Submit the scenario, problem, scope of impact, field-level change, compatibility strategy and test evidence. Any change to real control semantics must also describe local safety behavior, leases, authorization, expiry and human takeover. The standards CR process, six-stage drafting workflow and exit criteria are documented in the standards revision and new-version project proposal in `ousif-docs`.
 
 Primary site: [OUSIF-ose on GitHub](https://github.com/OUSIF-ose); mirror: [ousif on Gitee](https://gitee.com/ousif).

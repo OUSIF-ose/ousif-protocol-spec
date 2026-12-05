@@ -11,14 +11,17 @@ servers:
       - $ref: '#/components/securitySchemes/deviceCertificate'
 channels:
   deviceChannel:
-    address: ousif/v1/{tenant_id}/{device_id}/{channel}/{direction}
+    address: ousif/{tenant_id}/{device_type}/{device_id}/{message_type}/{direction}
+    description: Revised-blueprint target topic. Protocol version is carried by the envelope spec_version. Legacy topics require the explicit migration mapping in MIGRATION.md and must not duplicate control side effects.
     parameters:
       tenant_id:
         description: Lower-case tenant identifier.
+      device_type:
+        description: Registered device type, consistent with the frozen device-registry entry.
       device_id:
-        description: Registered device identifier; vendor serial numbers remain aliases.
-      channel:
-        description: telemetry, events, commands, results, status, requests or drc.
+        description: Registered internal device identifier; statutory identifiers and vendor serial numbers remain controlled references or aliases.
+      message_type:
+        description: Registered message type determined by the applicable contract, for example telemetry, events, commands, results, status, requests or drc.
       direction:
         description: up or down.
     messages:
