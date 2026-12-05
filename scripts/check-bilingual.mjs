@@ -1,0 +1,44 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
+const failures = [];
+const check = (condition, message) => { if (!condition) failures.push(message); };
+
+const pairs = [
+  {
+    zh: 'README.md', en: 'README.en.md',
+    shared: ['CC BY 4.0', 'Apache-2.0', 'L0–L3', 'ACCEPTED', 'SUCCEEDED', 'COMPLETED', 'ousif/v1/{tenant_id}/{device_id}/{channel}/{direction}', 'result=0'],
+    zhTerms: ['文件地图', '本草案修正的冲突', '当前校验', '参与修订', '完整英文版'],
+    enTerms: ['File map', 'Conflicts resolved by this draft', 'Current validation', 'Contribute to a revision', 'full English translation'],
+  },
+  {
+    zh: 'MIGRATION.md', en: 'MIGRATION.en.md',
+    shared: ['D0–D3', 'DATA_L0–DATA_L3', 'GREEN / YELLOW / RED / UNKNOWN', 'SUCCEEDED / FAILED / CANCELLED / ABORTED / EXPIRED', 'google.protobuf.Timestamp', 'simulation=true', 'result=0', 'ousif/v1/{tenant_id}/{device_id}/{channel}/{direction}'],
+    zhTerms: ['数据分级与风险分离', '命令事务', 'Topic 与版本', '统一信封', '模拟与实机证据', '完整英文版'],
+    enTerms: ['Separate data levels from risk', 'Command transactions', 'Topics and versions', 'Unified envelope', 'Simulated and live-device evidence', 'full English translation'],
+  },
+];
+
+for (const pair of pairs) {
+  const zh = read(pair.zh);
+  const en = read(pair.en);
+  check(zh.includes(`](${pair.en})`), `${pair.zh}: reciprocal link to ${pair.en} is missing`);
+  check(en.includes(`](${pair.zh})`), `${pair.en}: reciprocal link to ${pair.zh} is missing`);
+  check(en.includes('working source of truth'), `${pair.en}: source-of-truth statement is missing`);
+  for (const token of pair.shared) {
+    check(zh.includes(token), `${pair.zh}: shared token missing: ${token}`);
+    check(en.includes(token), `${pair.en}: shared token missing: ${token}`);
+  }
+  for (const term of pair.zhTerms) check(zh.includes(term), `${pair.zh}: required section or term missing: ${term}`);
+  for (const term of pair.enTerms) check(en.includes(term), `${pair.en}: required section or term missing: ${term}`);
+  check(!zh.includes('L0–D3') && !en.includes('L0–D3'), `${pair.zh}/${pair.en}: invalid range L0–D3 found`);
+  console.log(`CHECKED ${pair.zh} <-> ${pair.en}: ${pair.shared.length} shared tokens`);
+}
+if (failures.length) {
+  console.error(failures.map((item) => `FAIL ${item}`).join('\n'));
+  process.exit(1);
+}
+console.log('PASS bilingual protocol documentation: links, identifiers, ranges, evidence semantics and required sections are aligned.');

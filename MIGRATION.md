@@ -23,19 +23,6 @@
 `simulation=true` 只证明模拟链执行，不构成厂商兼容或实机安全证据。厂商服务的 `result=0` 只证明该服务返回受理结果；物理完成必须另有任务结果或现场证据。真实控制必须校验授权、有效期和控制租约，本地安全面始终优先。
 
 <!-- OUSIF-ENGLISH-SECTION -->
-## English
+## 完整英文版
 
-> English companion for international contributors. The Chinese text above is the working source of truth; this section is maintained in sync with it.
-
-**Scope:** OUSIF V1 contract migration notes (draft): legacy fields, states, topics and evidence semantics.
-
-**Why:** early drafts mixed D0–D3 with L0–L3 data-protection levels, used `COMPLETED` as a terminal state, and conflated vendor acceptance with physical completion. V1.0 separates these concepts explicitly.
-**Key changes:** data-protection levels unified to L0–L3; `ACCEPTED` is only acceptance while `SUCCEEDED`, `FAILED` and `UNKNOWN` are explicit outcomes; legacy `COMPLETED` is a migration alias only; topics follow `ousif/v1/{tenant_id}/{device_id}/{channel}/{direction}` through an explicit compatibility layer; evidence levels are distinct.
-**Action for implementers:** map legacy fields through the compatibility layer, update state-machine tests, and submit field-level change requests with compatibility impact and test evidence to `ousif-protocol-spec`.
-**Status:** draft revision candidate, not an approved standard.
-
-**Contributing:** Issues and pull requests are welcome. See [CONTRIBUTING.md](https://github.com/OUSIF-ose/.github/blob/main/CONTRIBUTING.md) and [ousif-docs/COMMUNITY.md](https://github.com/OUSIF-ose/ousif-docs/blob/main/COMMUNITY.md). Please label evidence as *implemented*, *simulated*, *pending integration* or *planned*; never present plans or simulations as certified results.
-
-**License:** CC BY 4.0 for specification documents; Apache-2.0 for code and schemas.
-
-**Mirrors:** [GitHub OUSIF-ose](https://github.com/OUSIF-ose) (international primary) | [Gitee ousif](https://gitee.com/ousif) (China mirror).
+[阅读完整英文版（Full English version）](MIGRATION.en.md)。中英文版本须在同一变更中同步更新。

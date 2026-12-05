@@ -13,6 +13,8 @@
 | `openapi.yaml` | 当前 Node.js 参考实现的北向 REST API，含 D1 远遥会话和 X2 导览动作 |
 | `asyncapi.yaml` | MQTT 5.0 over TLS 的候选 Topic 与消息边界 |
 | `MIGRATION.md` | 旧字段、状态、Topic 与证据语义的迁移要求 |
+| `README.en.md` | 本文档的完整英文版 |
+| `MIGRATION.en.md` | 迁移说明的完整英文版 |
 
 ## 本草案修正的冲突
 
@@ -28,24 +30,19 @@
 
 当前契约已通过 Protobuf 解析，以及 OpenAPI／AsyncAPI／JSON Schema 的语法解析。后续 CI 应进一步加入跨语言编译、样例报文 Schema 校验、正文生成比对和负向测试，不以“能解析”替代语义评审。
 
+中英文版本通过 `scripts/check-bilingual.mjs` 检查双向链接、共享标识符、数据级别、Topic、证据语义和必要章节。修改 `README.md`／`README.en.md` 或 `MIGRATION.md`／`MIGRATION.en.md` 时，必须同时运行：
+
+```bash
+npm test
+```
+
+该检查同时由 `check-bilingual.yml` 在 push、pull request 和手动触发时执行。
+
 ## 参与修订
 
 请提交场景、问题、影响范围、字段级修改、兼容策略和测试证据。任何真实控制语义变更还需说明本地安全面、租约、授权、过期和人工接管行为。GitHub 主站：[OUSIF-ose](https://github.com/OUSIF-ose)；Gitee 镜像：[ousif](https://gitee.com/ousif)。
 
 <!-- OUSIF-ENGLISH-SECTION -->
-## English
+## 完整英文版
 
-> English companion for international contributors. The Chinese text above is the working source of truth; this section is maintained in sync with it.
-
-**Scope:** Machine-readable contract drafts for OUSIF messages, devices, capabilities, command transactions, leases and transport boundaries.
-
-**Artifacts:** `ousif/v1/ousif_v1.proto` (protobuf semantic baseline), `schemas/envelope.schema.json` (JSON Schema Draft 2020-12), `openapi.yaml` (northbound REST API of the Node.js reference implementation, including D1 teleop and X2 guide actions), `asyncapi.yaml` (candidate MQTT 5.0/TLS topics), and `MIGRATION.md`.
-**Conflict resolutions in this draft:** data-protection levels unified to L0–L3; `ACCEPTED` means acceptance only; `SUCCEEDED` and other explicit terminal states represent task outcomes and require independent result evidence; `UNKNOWN` preserves resources for reconciliation; candidate topic shape `ousif/v1/{tenant_id}/{device_id}/{channel}/{direction}`; vendor service `result=0`, simulated execution, verified device action and formal certification are distinct evidence levels.
-**Status:** revision candidate, not an approved standard. Profile freeze, automatic prose generation, cross-language bindings and full conformance certification still require the change process.
-**Validation so far:** syntax parsing of protobuf/OpenAPI/AsyncAPI/JSON Schema, plus cross-repository contract and negative tests; cross-language bindings, generated prose comparison and full conformance certification remain future work.
-
-**Contributing:** Issues and pull requests are welcome. See [CONTRIBUTING.md](https://github.com/OUSIF-ose/.github/blob/main/CONTRIBUTING.md) and [ousif-docs/COMMUNITY.md](https://github.com/OUSIF-ose/ousif-docs/blob/main/COMMUNITY.md). Please label evidence as *implemented*, *simulated*, *pending integration* or *planned*; never present plans or simulations as certified results.
-
-**License:** CC BY 4.0 for specification documents; Apache-2.0 for code and schemas.
-
-**Mirrors:** [GitHub OUSIF-ose](https://github.com/OUSIF-ose) (international primary) | [Gitee ousif](https://gitee.com/ousif) (China mirror).
+[阅读完整英文版（Full English version）](README.en.md)。中英文版本须在同一变更中同步更新。
