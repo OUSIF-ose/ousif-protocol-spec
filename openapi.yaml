@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: OUSIF Connector Northbound API
-  version: 0.7.0-draft.1
+  version: 0.7.0-draft.2
   description: Reference implementation API for simulated interconnection, command transactions, control leases and audit. No live-device compatibility is implied.
 servers:
   - url: /
@@ -220,7 +220,7 @@ paths:
   /connector/v1/{tenant}/scenarios/{scene}/run:
     post:
       operationId: runScenario
-      parameters: [{ $ref: '#/components/parameters/Tenant' }, { name: scene, in: path, required: true, schema: { enum: [S1, S2, S3] } }]
+      parameters: [{ $ref: '#/components/parameters/Tenant' }, { name: scene, in: path, required: true, schema: { enum: [S1, S2, S3, S4] } }]
       responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/Error' } }
 components:
   securitySchemes:
@@ -241,7 +241,7 @@ components:
       required: [device_id, action]
       properties:
         device_id: { type: string }
-        action: { enum: [status.query, patrol.start, inspection.start, delivery.start, guide.start, guide.pause, guide.resume, guide.stop, speech.play, robot.stand, robot.lie, robot.stop, safety.stop] }
+        action: { enum: [status.query, patrol.start, inspection.start, scene.inspect, delivery.start, guide.start, guide.pause, guide.resume, guide.stop, speech.play, pose.perform, zone.set, performance.jump, performance.backflip, performance.forward, performance.backward, performance.circle, robot.stand, robot.lie, robot.stop, safety.stop] }
         transaction_id: { type: string }
         issuer: { type: string, default: demo-operator }
         expires_at: { type: string, format: date-time }
