@@ -196,7 +196,7 @@ paths:
   /connector/v1/{tenant}/teleop/sessions/{session}/stop:
     post:
       operationId: stopTeleopSession
-      description: Software stop only. It is not a hardware emergency stop and does not replace onsite controller or apparatus procedures.
+      description: Software stop only. It is not a hardware emergency stop and does not replace on-site takeover or emergency-stop procedures.
       parameters: [{ $ref: '#/components/parameters/Tenant' }, { name: session, in: path, required: true, schema: { type: string } }]
       requestBody:
         content:

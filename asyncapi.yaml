@@ -2,7 +2,7 @@ asyncapi: 3.0.0
 info:
   title: OUSIF MQTT V1 transport profile (draft)
   version: 1.0.0-draft
-  description: MQTT 5.0 over TLS. Command messages must not use retained. Transport acknowledgement never replaces an application execution result.
+  description: MQTT 5.0 over TLS. Command messages must not be published as retained messages. Transport acknowledgement never replaces an application execution result.
 servers:
   broker:
     host: localhost:8883

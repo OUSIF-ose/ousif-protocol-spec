@@ -40,9 +40,9 @@
 **Scope:** Machine-readable contract drafts for OUSIF messages, devices, capabilities, command transactions, leases and transport boundaries.
 
 **Artifacts:** `ousif/v1/ousif_v1.proto` (protobuf semantic baseline), `schemas/envelope.schema.json` (JSON Schema Draft 2020-12), `openapi.yaml` (northbound REST API of the Node.js reference implementation, including D1 teleop and X2 guide actions), `asyncapi.yaml` (candidate MQTT 5.0/TLS topics), and `MIGRATION.md`.
-**Conflict resolutions in this draft:** data-protection levels unified to L0–L3; `ACCEPTED` means acceptance only while `SUCCEEDED` and other explicit terminal states mean physical completion; `UNKNOWN` preserves resources for reconciliation; candidate topic shape `ousif/v1/{tenant_id}/{device_id}/{channel}/{direction}`; vendor service `result=0`, simulated execution, verified device action and formal certification are distinct evidence levels.
+**Conflict resolutions in this draft:** data-protection levels unified to L0–L3; `ACCEPTED` means acceptance only; `SUCCEEDED` and other explicit terminal states represent task outcomes and require independent result evidence; `UNKNOWN` preserves resources for reconciliation; candidate topic shape `ousif/v1/{tenant_id}/{device_id}/{channel}/{direction}`; vendor service `result=0`, simulated execution, verified device action and formal certification are distinct evidence levels.
 **Status:** revision candidate, not an approved standard. Profile freeze, automatic prose generation, cross-language bindings and full conformance certification still require the change process.
-**Validation so far:** syntax parsing of protobuf/OpenAPI/AsyncAPI/JSON Schema; semantic review and negative tests are still required.
+**Validation so far:** syntax parsing of protobuf/OpenAPI/AsyncAPI/JSON Schema, plus cross-repository contract and negative tests; cross-language bindings, generated prose comparison and full conformance certification remain future work.
 
 **Contributing:** Issues and pull requests are welcome. See [CONTRIBUTING.md](https://github.com/OUSIF-ose/.github/blob/main/CONTRIBUTING.md) and [ousif-docs/COMMUNITY.md](https://github.com/OUSIF-ose/ousif-docs/blob/main/COMMUNITY.md). Please label evidence as *implemented*, *simulated*, *pending integration* or *planned*; never present plans or simulations as certified results.
 

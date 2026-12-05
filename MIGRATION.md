@@ -29,7 +29,7 @@
 
 **Scope:** OUSIF V1 contract migration notes (draft): legacy fields, states, topics and evidence semantics.
 
-**Why:** early drafts mixed D0–D3 with L0–D3 data-protection levels, used `COMPLETED` as a terminal state, and conflated vendor acceptance with physical completion. V1.0 separates these concepts explicitly.
+**Why:** early drafts mixed D0–D3 with L0–L3 data-protection levels, used `COMPLETED` as a terminal state, and conflated vendor acceptance with physical completion. V1.0 separates these concepts explicitly.
 **Key changes:** data-protection levels unified to L0–L3; `ACCEPTED` is only acceptance while `SUCCEEDED`, `FAILED` and `UNKNOWN` are explicit outcomes; legacy `COMPLETED` is a migration alias only; topics follow `ousif/v1/{tenant_id}/{device_id}/{channel}/{direction}` through an explicit compatibility layer; evidence levels are distinct.
 **Action for implementers:** map legacy fields through the compatibility layer, update state-machine tests, and submit field-level change requests with compatibility impact and test evidence to `ousif-protocol-spec`.
 **Status:** draft revision candidate, not an approved standard.
