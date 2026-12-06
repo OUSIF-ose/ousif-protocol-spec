@@ -1,0 +1,107 @@
+{
+  "$schema": "../schemas/topic-migration.schema.json",
+  "cr": "CR-012",
+  "mapping_version": "0.1.0-draft.0",
+  "status": "REVIEW_CANDIDATE",
+  "source": {
+    "pattern": "ousif/v1/{tenant_id}/{device_id}/{channel}/{direction}",
+    "segments": 6,
+    "wildcards": "FORBIDDEN"
+  },
+  "target": {
+    "pattern": "ousif/{tenant_id}/{device_type}/{device_id}/{message_type}/{direction}",
+    "segments": 6,
+    "message_type_case": "lower_snake_case"
+  },
+  "registry_rule": {
+    "device_type_source": "device_registry_and_profile",
+    "registration_status": "ACTIVE",
+    "profile_required": true,
+    "tenant_consistency": "REQUIRED"
+  },
+  "version_rule": {
+    "field": "spec_version",
+    "missing": "REJECT",
+    "topic_inference": "FORBIDDEN",
+    "allowed_values_source": "device.spec_versions"
+  },
+  "channel_map": {
+    "telemetry": {
+      "resolution": "ACCEPT",
+      "envelope_message_type": "TELEMETRY",
+      "target_message_type": "telemetry",
+      "directions": ["up"],
+      "route_mode": "READ_ONLY"
+    },
+    "events": {
+      "resolution": "ACCEPT",
+      "envelope_message_type": "EVENT",
+      "target_message_type": "event",
+      "directions": ["up"],
+      "route_mode": "READ_ONLY"
+    },
+    "commands": {
+      "resolution": "ACCEPT",
+      "envelope_message_type": "COMMAND",
+      "target_message_type": "command",
+      "directions": ["down"],
+      "route_mode": "CONTROL_PREVIEW"
+    },
+    "results": {
+      "resolution": "ACCEPT",
+      "envelope_message_type": "COMMAND_RESULT",
+      "target_message_type": "command_result",
+      "directions": ["up"],
+      "route_mode": "READ_ONLY"
+    },
+    "status": {
+      "resolution": "ACCEPT",
+      "envelope_message_type": "PROPERTY",
+      "target_message_type": "property",
+      "directions": ["up"],
+      "route_mode": "READ_ONLY"
+    },
+    "requests": {
+      "resolution": "REJECT",
+      "error": "CHANNEL_PROFILE_REQUIRED"
+    },
+    "drc": {
+      "resolution": "REJECT",
+      "error": "DRC_SEPARATE_PROFILE_REQUIRED"
+    }
+  },
+  "preservation": {
+    "fields": [
+      "spec_version",
+      "cluster",
+      "cluster_version",
+      "message_type",
+      "name",
+      "message_id",
+      "transaction_id",
+      "correlation_id",
+      "source",
+      "target",
+      "sequence",
+      "occurred_at",
+      "sent_at",
+      "expires_at",
+      "state_version",
+      "precondition",
+      "auth_context",
+      "trace_id",
+      "payload",
+      "signature"
+    ],
+    "envelope_mutation": "FORBIDDEN",
+    "digest_algorithm": "SHA-256"
+  },
+  "control_policy": {
+    "dual_write": "FORBIDDEN",
+    "default_route_mode": "PREVIEW",
+    "publication_allowed": false,
+    "unknown_result_retry": "FORBIDDEN",
+    "expired_command": "REJECT",
+    "execution_idempotency": "DOWNSTREAM_LEDGER_REQUIRED"
+  }
+}

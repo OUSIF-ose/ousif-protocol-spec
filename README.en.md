@@ -28,6 +28,11 @@ This repository follows the revised *OUSIF System Architecture Plan*, *OUSIF Con
 | `MIGRATION.md` | Migration requirements for legacy fields, states, topics, security wording and evidence semantics |
 | `README.en.md` | Full English translation of this document |
 | `MIGRATION.en.md` | Full English translation of the migration guide |
+| `schemas/topic-migration.schema.json` | JSON Schema Draft 2020-12 structure for the CR-012 mapping file |
+| `mappings/cr012-topic-migration.json` | Versioned topic mappings, channel rules, field preservation and dual-write prohibition |
+| `examples/cr012/messages.json` | Five complete positive messages with registry records |
+| `examples/cr012/cases.json` | Five positive + 18 negative migration cases |
+| `scripts/check-cr012.mjs` | Mapping, schema-link, fixture, case and safety-invariant checks |
 
 ## Conflicts resolved by this draft
 
@@ -44,7 +49,9 @@ These changes are **revision candidates** and do not imply approval by the respo
 
 The current contracts have passed Protobuf parsing and syntax parsing of OpenAPI, AsyncAPI and JSON Schema. CI should additionally cover cross-language compilation, sample-message schema validation, generated-prose comparison and negative tests. Successful parsing is not a substitute for semantic review.
 
-`scripts/check-bilingual.mjs` checks reciprocal links, shared identifiers, data-level ranges, the blueprint target topic, the legacy topic, evidence semantics and required sections across the Chinese and English versions. After editing `README.md` / `README.en.md` or `MIGRATION.md` / `MIGRATION.en.md`, run:
+`scripts/check-bilingual.mjs` checks reciprocal links, shared identifiers, data-level ranges, the blueprint target topic, the legacy topic, evidence semantics and required sections across the Chinese and English versions. `scripts/check-cr012.mjs` additionally checks the mapping schema link, five complete messages, 23 positive / negative cases, field preservation and the publication prohibition. The complete bilingual CR is available in `ousif-docs/CR-012_TOPIC_MIGRATION.md`.
+
+After editing `README.md` / `README.en.md`, `MIGRATION.md` / `MIGRATION.en.md` or the CR-012 machine-readable deliverables, run:
 
 ```bash
 npm test

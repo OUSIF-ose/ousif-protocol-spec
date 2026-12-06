@@ -26,6 +26,11 @@
 | `MIGRATION.md` | 旧字段、状态、Topic、安全文本与证据语义的迁移要求 |
 | `README.en.md` | 本文档的完整英文版 |
 | `MIGRATION.en.md` | 迁移说明的完整英文版 |
+| `schemas/topic-migration.schema.json` | CR-012 映射文件的 JSON Schema Draft 2020-12 结构 |
+| `mappings/cr012-topic-migration.json` | 版本化 Topic 映射、通道规则、字段保留和禁止双写策略 |
+| `examples/cr012/messages.json` | 5 份带注册档案的完整正向报文 |
+| `examples/cr012/cases.json` | 5 个正向＋18 个负向迁移场景 |
+| `scripts/check-cr012.mjs` | 映射、Schema 链接、样例、场景和安全不变量检查 |
 
 ## 本草案修正的冲突
 
@@ -42,7 +47,9 @@
 
 当前契约已通过 Protobuf 解析，以及 OpenAPI／AsyncAPI／JSON Schema 的语法解析。后续 CI 应进一步加入跨语言编译、样例报文 Schema 校验、正文生成比对和负向测试，不以“能解析”替代语义评审。
 
-中英文版本通过 `scripts/check-bilingual.mjs` 检查双向链接、共享标识符、数据级别、蓝本目标 Topic、历史 Topic、证据语义和必要章节。修改 `README.md`／`README.en.md` 或 `MIGRATION.md`／`MIGRATION.en.md` 时，必须同时运行：
+中英文版本通过 `scripts/check-bilingual.mjs` 检查双向链接、共享标识符、数据级别、蓝本目标 Topic、历史 Topic、证据语义和必要章节。`scripts/check-cr012.mjs` 另外检查映射 Schema 链接、5 份完整报文、23 个正负向场景、字段保留和禁止发布规则；完整中英文 CR 见 `ousif-docs/CR-012_TOPIC_MIGRATION.md`。
+
+修改 `README.md`／`README.en.md`、`MIGRATION.md`／`MIGRATION.en.md` 或 CR-012 机器可读交付物时，必须同时运行：
 
 ```bash
 npm test

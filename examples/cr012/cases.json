@@ -1,0 +1,29 @@
+{
+  "cr": "CR-012",
+  "now": "2026-12-06T00:00:00.000Z",
+  "cases": [
+    { "id": "P01", "message": "telemetry-up", "purpose": "Telemetry keeps its identifiers and maps to the target topic." },
+    { "id": "P02", "message": "event-up", "purpose": "Event channel maps to the singular event message type." },
+    { "id": "P03", "message": "command-down", "purpose": "A valid command produces a control preview only." },
+    { "id": "P04", "message": "result-up", "purpose": "Command results preserve the original transaction and correlation." },
+    { "id": "P05", "message": "status-up", "purpose": "Legacy status maps to PROPERTY without altering the payload." },
+    { "id": "N01", "message": "telemetry-up", "topic": "ousif/v1/city_demo/device-001/+/up", "expected_error": "WILDCARD_FORBIDDEN" },
+    { "id": "N02", "message": "telemetry-up", "topic": "ousif/city_demo/uav/device-001/telemetry/up", "expected_error": "SOURCE_PATTERN_MISMATCH" },
+    { "id": "N03", "message": "telemetry-up", "topic": "ousif/v1/other_demo/device-001/telemetry/up", "expected_error": "TENANT_MISMATCH" },
+    { "id": "N04", "message": "telemetry-up", "topic": "ousif/v1/city_demo/device-002/telemetry/up", "expected_error": "DEVICE_MISMATCH" },
+    { "id": "N05", "message": "telemetry-up", "topic": "ousif/v1/city_demo/device-001/telemetry/down", "expected_error": "DIRECTION_NOT_ALLOWED" },
+    { "id": "N06", "message": "telemetry-up", "envelope_patch": { "message_type": "EVENT" }, "expected_error": "MESSAGE_TYPE_MISMATCH" },
+    { "id": "N07", "message": "telemetry-up", "source_patch": { "id": "device-002" }, "expected_error": "ENDPOINT_DEVICE_MISMATCH" },
+    { "id": "N08", "message": "telemetry-up", "remove_envelope_fields": ["spec_version"], "expected_error": "MISSING_ENVELOPE_FIELD" },
+    { "id": "N09", "message": "telemetry-up", "envelope_patch": { "spec_version": "2.0" }, "expected_error": "UNSUPPORTED_SPEC_VERSION" },
+    { "id": "N10", "message": "telemetry-up", "topic": "ousif/v1/city_demo/device-001/unknown/up", "expected_error": "UNREGISTERED_CHANNEL" },
+    { "id": "N11", "message": "telemetry-up", "topic": "ousif/v1/city_demo/device-001/requests/up", "expected_error": "CHANNEL_PROFILE_REQUIRED" },
+    { "id": "N12", "message": "telemetry-up", "topic": "ousif/v1/city_demo/device-001/drc/down", "expected_error": "DRC_SEPARATE_PROFILE_REQUIRED" },
+    { "id": "N13", "message": "command-down", "now": "2026-12-06T02:00:00.000Z", "expected_error": "MESSAGE_EXPIRED" },
+    { "id": "N14", "message": "command-down", "publish": true, "expected_error": "CONTROL_PUBLISH_OUT_OF_SCOPE" },
+    { "id": "N15", "message": "telemetry-up", "device_patch": { "profile_device_type": "ugv" }, "expected_error": "PROFILE_DEVICE_TYPE_MISMATCH" },
+    { "id": "N16", "message": "telemetry-up", "device_patch": { "registration_status": "SUSPENDED" }, "expected_error": "DEVICE_NOT_ACTIVE" },
+    { "id": "N17", "message": "telemetry-up", "topic": "ousif/v1/city_demo/device-001/telemetry", "expected_error": "SOURCE_PATTERN_MISMATCH" },
+    { "id": "N18", "message": "telemetry-up", "remove_envelope_fields": ["transaction_id"], "expected_error": "MISSING_ENVELOPE_FIELD" }
+  ]
+}

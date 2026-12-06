@@ -1,0 +1,124 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ousif.org/schemas/v1/topic-migration.schema.json",
+  "title": "OUSIF CR-012 topic migration mapping (review candidate)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "$schema", "cr", "mapping_version", "status", "source", "target", "registry_rule",
+    "version_rule", "channel_map", "preservation", "control_policy"
+  ],
+  "properties": {
+    "$schema": { "const": "../schemas/topic-migration.schema.json" },
+    "cr": { "const": "CR-012" },
+    "mapping_version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+-draft\\.[0-9]+$" },
+    "status": { "const": "REVIEW_CANDIDATE" },
+    "source": { "$ref": "#/$defs/source" },
+    "target": { "$ref": "#/$defs/target" },
+    "registry_rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["device_type_source", "registration_status", "profile_required", "tenant_consistency"],
+      "properties": {
+        "device_type_source": { "const": "device_registry_and_profile" },
+        "registration_status": { "const": "ACTIVE" },
+        "profile_required": { "const": true },
+        "tenant_consistency": { "const": "REQUIRED" }
+      }
+    },
+    "version_rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["field", "missing", "topic_inference", "allowed_values_source"],
+      "properties": {
+        "field": { "const": "spec_version" },
+        "missing": { "const": "REJECT" },
+        "topic_inference": { "const": "FORBIDDEN" },
+        "allowed_values_source": { "const": "device.spec_versions" }
+      }
+    },
+    "channel_map": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": { "$ref": "#/$defs/channel" }
+    },
+    "preservation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["fields", "envelope_mutation", "digest_algorithm"],
+      "properties": {
+        "fields": {
+          "type": "array",
+          "minItems": 10,
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" }
+        },
+        "envelope_mutation": { "const": "FORBIDDEN" },
+        "digest_algorithm": { "const": "SHA-256" }
+      }
+    },
+    "control_policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["dual_write", "default_route_mode", "publication_allowed", "unknown_result_retry", "expired_command", "execution_idempotency"],
+      "properties": {
+        "dual_write": { "const": "FORBIDDEN" },
+        "default_route_mode": { "const": "PREVIEW" },
+        "publication_allowed": { "const": false },
+        "unknown_result_retry": { "const": "FORBIDDEN" },
+        "expired_command": { "const": "REJECT" },
+        "execution_idempotency": { "const": "DOWNSTREAM_LEDGER_REQUIRED" }
+      }
+    }
+  },
+  "$defs": {
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pattern", "segments", "wildcards"],
+      "properties": {
+        "pattern": { "const": "ousif/v1/{tenant_id}/{device_id}/{channel}/{direction}" },
+        "segments": { "const": 6 },
+        "wildcards": { "const": "FORBIDDEN" }
+      }
+    },
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pattern", "segments", "message_type_case"],
+      "properties": {
+        "pattern": { "const": "ousif/{tenant_id}/{device_type}/{device_id}/{message_type}/{direction}" },
+        "segments": { "const": 6 },
+        "message_type_case": { "const": "lower_snake_case" }
+      }
+    },
+    "channel": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["resolution"],
+      "properties": {
+        "resolution": { "enum": ["ACCEPT", "REJECT"] },
+        "envelope_message_type": { "enum": ["COMMAND", "COMMAND_ACCEPTED", "COMMAND_RESULT", "TELEMETRY", "EVENT", "PROPERTY", "LEASE", "GOVERNANCE"] },
+        "target_message_type": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+        "directions": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "enum": ["up", "down"] }
+        },
+        "route_mode": { "enum": ["READ_ONLY", "CONTROL_PREVIEW"] },
+        "error": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]*$" }
+      },
+      "if": {
+        "properties": { "resolution": { "const": "ACCEPT" } },
+        "required": ["resolution"]
+      },
+      "then": {
+        "required": ["envelope_message_type", "target_message_type", "directions", "route_mode"]
+      },
+      "else": {
+        "required": ["error"]
+      }
+    }
+  }
+}

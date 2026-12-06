@@ -1,0 +1,215 @@
+{
+  "cr": "CR-012",
+  "messages": [
+    {
+      "id": "telemetry-up",
+      "topic": "ousif/v1/city_demo/device-001/telemetry/up",
+      "device": {
+        "device_id": "device-001",
+        "tenant_id": "city_demo",
+        "device_type": "uav",
+        "profile_device_type": "uav",
+        "registration_status": "ACTIVE",
+        "profile_id": "UAV-P1",
+        "profile_version": "1.0.0",
+        "spec_versions": ["1.0"]
+      },
+      "envelope": {
+        "spec_version": "1.0",
+        "cluster": "C-02",
+        "cluster_version": "1.0.0",
+        "message_type": "TELEMETRY",
+        "name": "telemetry.report",
+        "message_id": "2f7b95a2-49f4-4f0c-930d-000000000001",
+        "transaction_id": "telemetry-20261206-0001",
+        "correlation_id": null,
+        "source": { "id": "device-001", "tenant_id": "city_demo", "kind": "device" },
+        "target": { "id": "connector", "tenant_id": "city_demo", "kind": "platform" },
+        "sequence": 41,
+        "occurred_at": "2026-12-06T00:00:00.000Z",
+        "sent_at": "2026-12-06T00:00:00.020Z",
+        "expires_at": "2026-12-06T00:01:00.000Z",
+        "state_version": 7,
+        "precondition": null,
+        "auth_context": { "subject": "device-001", "credential_id": "cred-device-001", "scopes": ["telemetry:write"], "lease_id": null, "lease_generation": 0, "auth_version": "1.0" },
+        "trace_id": "trace-cr012-0001",
+        "payload": { "battery_percent": 86.5, "health": "NORMAL" },
+        "signature": null
+      },
+      "expected": {
+        "ok": true,
+        "target_topic": "ousif/city_demo/uav/device-001/telemetry/up",
+        "message_type": "TELEMETRY",
+        "route_mode": "READ_ONLY"
+      }
+    },
+    {
+      "id": "event-up",
+      "topic": "ousif/v1/city_demo/device-001/events/up",
+      "device": {
+        "device_id": "device-001",
+        "tenant_id": "city_demo",
+        "device_type": "uav",
+        "profile_device_type": "uav",
+        "registration_status": "ACTIVE",
+        "profile_id": "UAV-P1",
+        "profile_version": "1.0.0",
+        "spec_versions": ["1.0"]
+      },
+      "envelope": {
+        "spec_version": "1.0",
+        "cluster": "C-06",
+        "cluster_version": "1.0.0",
+        "message_type": "EVENT",
+        "name": "target.detected",
+        "message_id": "2f7b95a2-49f4-4f0c-930d-000000000002",
+        "transaction_id": "event-20261206-0001",
+        "correlation_id": "observation-0001",
+        "source": { "id": "device-001", "tenant_id": "city_demo", "kind": "device" },
+        "target": { "id": "connector", "tenant_id": "city_demo", "kind": "platform" },
+        "sequence": 42,
+        "occurred_at": "2026-12-06T00:00:01.000Z",
+        "sent_at": "2026-12-06T00:00:01.020Z",
+        "expires_at": "2026-12-06T00:02:00.000Z",
+        "state_version": 8,
+        "precondition": null,
+        "auth_context": { "subject": "device-001", "credential_id": "cred-device-001", "scopes": ["event:write"], "lease_id": null, "lease_generation": 0, "auth_version": "1.0" },
+        "trace_id": "trace-cr012-0002",
+        "payload": { "observation_id": "observation-0001", "confidence": 0.88 },
+        "signature": null
+      },
+      "expected": {
+        "ok": true,
+        "target_topic": "ousif/city_demo/uav/device-001/event/up",
+        "message_type": "EVENT",
+        "route_mode": "READ_ONLY"
+      }
+    },
+    {
+      "id": "command-down",
+      "topic": "ousif/v1/city_demo/device-001/commands/down",
+      "device": {
+        "device_id": "device-001",
+        "tenant_id": "city_demo",
+        "device_type": "uav",
+        "profile_device_type": "uav",
+        "registration_status": "ACTIVE",
+        "profile_id": "UAV-P1",
+        "profile_version": "1.0.0",
+        "spec_versions": ["1.0"]
+      },
+      "envelope": {
+        "spec_version": "1.0",
+        "cluster": "C-04",
+        "cluster_version": "1.0.0",
+        "message_type": "COMMAND",
+        "name": "patrol.start",
+        "message_id": "2f7b95a2-49f4-4f0c-930d-000000000003",
+        "transaction_id": "command-20261206-0001",
+        "correlation_id": "plan-0001",
+        "source": { "id": "operator-01", "tenant_id": "city_demo", "kind": "operator" },
+        "target": { "id": "device-001", "tenant_id": "city_demo", "kind": "device" },
+        "sequence": 9,
+        "occurred_at": "2026-12-06T00:00:02.000Z",
+        "sent_at": "2026-12-06T00:00:02.020Z",
+        "expires_at": "2026-12-06T01:00:00.000Z",
+        "state_version": 8,
+        "precondition": "state_version=8",
+        "auth_context": { "subject": "operator-01", "credential_id": "cred-operator-01", "scopes": ["control:write"], "lease_id": "lease-0001", "lease_generation": 3, "auth_version": "1.0" },
+        "trace_id": "trace-cr012-0003",
+        "payload": { "plan_id": "plan-0001", "plan_version": "1.0.0" },
+        "signature": null
+      },
+      "expected": {
+        "ok": true,
+        "target_topic": "ousif/city_demo/uav/device-001/command/down",
+        "message_type": "COMMAND",
+        "route_mode": "CONTROL_PREVIEW"
+      }
+    },
+    {
+      "id": "result-up",
+      "topic": "ousif/v1/city_demo/device-001/results/up",
+      "device": {
+        "device_id": "device-001",
+        "tenant_id": "city_demo",
+        "device_type": "uav",
+        "profile_device_type": "uav",
+        "registration_status": "ACTIVE",
+        "profile_id": "UAV-P1",
+        "profile_version": "1.0.0",
+        "spec_versions": ["1.0"]
+      },
+      "envelope": {
+        "spec_version": "1.0",
+        "cluster": "C-05",
+        "cluster_version": "1.0.0",
+        "message_type": "COMMAND_RESULT",
+        "name": "patrol.start.result",
+        "message_id": "2f7b95a2-49f4-4f0c-930d-000000000004",
+        "transaction_id": "command-20261206-0001",
+        "correlation_id": "plan-0001",
+        "source": { "id": "device-001", "tenant_id": "city_demo", "kind": "device" },
+        "target": { "id": "connector", "tenant_id": "city_demo", "kind": "platform" },
+        "sequence": 43,
+        "occurred_at": "2026-12-06T00:00:03.000Z",
+        "sent_at": "2026-12-06T00:00:03.020Z",
+        "expires_at": "2026-12-06T00:03:00.000Z",
+        "state_version": 9,
+        "precondition": null,
+        "auth_context": { "subject": "device-001", "credential_id": "cred-device-001", "scopes": ["result:write"], "lease_id": "lease-0001", "lease_generation": 3, "auth_version": "1.0" },
+        "trace_id": "trace-cr012-0003",
+        "payload": { "state": "ACCEPTED", "simulation": true },
+        "signature": null
+      },
+      "expected": {
+        "ok": true,
+        "target_topic": "ousif/city_demo/uav/device-001/command_result/up",
+        "message_type": "COMMAND_RESULT",
+        "route_mode": "READ_ONLY"
+      }
+    },
+    {
+      "id": "status-up",
+      "topic": "ousif/v1/city_demo/device-001/status/up",
+      "device": {
+        "device_id": "device-001",
+        "tenant_id": "city_demo",
+        "device_type": "uav",
+        "profile_device_type": "uav",
+        "registration_status": "ACTIVE",
+        "profile_id": "UAV-P1",
+        "profile_version": "1.0.0",
+        "spec_versions": ["1.0"]
+      },
+      "envelope": {
+        "spec_version": "1.0",
+        "cluster": "C-02",
+        "cluster_version": "1.0.0",
+        "message_type": "PROPERTY",
+        "name": "status.report",
+        "message_id": "2f7b95a2-49f4-4f0c-930d-000000000005",
+        "transaction_id": "status-20261206-0001",
+        "correlation_id": null,
+        "source": { "id": "device-001", "tenant_id": "city_demo", "kind": "device" },
+        "target": { "id": "connector", "tenant_id": "city_demo", "kind": "platform" },
+        "sequence": 44,
+        "occurred_at": "2026-12-06T00:00:04.000Z",
+        "sent_at": "2026-12-06T00:00:04.020Z",
+        "expires_at": "2026-12-06T00:04:00.000Z",
+        "state_version": 9,
+        "precondition": null,
+        "auth_context": { "subject": "device-001", "credential_id": "cred-device-001", "scopes": ["status:write"], "lease_id": null, "lease_generation": 0, "auth_version": "1.0" },
+        "trace_id": "trace-cr012-0004",
+        "payload": { "online": true, "work_mode": "IDLE" },
+        "signature": null
+      },
+      "expected": {
+        "ok": true,
+        "target_topic": "ousif/city_demo/uav/device-001/property/up",
+        "message_type": "PROPERTY",
+        "route_mode": "READ_ONLY"
+      }
+    }
+  ]
+}
