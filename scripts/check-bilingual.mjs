@@ -12,7 +12,7 @@ const legacyTopic = 'ousif/v1/{tenant_id}/{device_id}/{channel}/{direction}';
 const pairs = [
   {
     zh: 'README.md', en: 'README.en.md',
-    shared: ['CC BY 4.0', 'Apache-2.0', 'L0–L3', 'Level 1', 'Level 2', 'Level 3', 'ACCEPTED', 'SUCCEEDED', 'COMPLETED', targetTopic, legacyTopic, 'result=0', 'Open Unmanned Systems Interconnection Framework', 'Open Unmanned Systems Interface Framework'],
+    shared: ['CC BY 4.0', 'Apache-2.0', 'L0–L3', 'Level 1', 'Level 2', 'Level 3', 'ACCEPTED', 'SUCCEEDED', 'COMPLETED', targetTopic, legacyTopic, 'result=0', 'Open Unmanned Systems Interconnection Framework', 'Open Unmanned Systems Interface Framework', 'CR-014', 'schemas/device-profile.schema.json', 'examples/device-profile.ugv.json', 'scripts/check-device-profile.mjs', 'Ajv'],
     zhTerms: ['修订版蓝本基线', '文件地图', '本草案修正的冲突', '命令、属性、事件', '当前校验', '参与修订', '完整英文版'],
     enTerms: ['Revised-blueprint baseline', 'File map', 'Conflicts resolved by this draft', 'commands, attributes and events', 'Current validation', 'Contribute to a revision', 'full English translation'],
   },

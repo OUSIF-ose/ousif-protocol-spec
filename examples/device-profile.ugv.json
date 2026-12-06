@@ -1,0 +1,49 @@
+{
+  "profile_version": "1.0.0-draft",
+  "profile_id": "ousif.ugv",
+  "media_type": "application/ousif-device-profile+json",
+  "spec_version": "1.0",
+  "device": {
+    "device_id": "sim-ugv-onboarding-01",
+    "name": "园区巡检车 01",
+    "device_type": "UGV",
+    "vendor": "EXAMPLE",
+    "model": "SIM-UGV-1",
+    "serial_ref": "controlled-reference-only",
+    "firmware_version": "1.0.0-simulated"
+  },
+  "capabilities": {
+    "level": "Level 1",
+    "actions": ["status.query", "patrol.start", "inspection.start", "delivery.start", "safety.stop"],
+    "properties": ["health", "availability_state", "clock_quality"],
+    "events": ["self_check", "fault", "availability_state"]
+  },
+  "performance": {
+    "max_payload_kg": 20
+  },
+  "interfaces": {
+    "adapter_id": "ousif-simulator",
+    "endpoint": "sim://ugv-onboarding-01",
+    "transport": "MQTT5",
+    "heartbeat_ms": 1000,
+    "clock_source": "MONOTONIC_WITH_CACHED_UTC"
+  },
+  "collaboration": {
+    "roles": ["GROUND", "CARRIER", "OBSERVER"],
+    "lease_required": true,
+    "time_sync_required": true
+  },
+  "safety": {
+    "local_safety": true,
+    "offline_policy": "PREDEFINED_SAFE_STATE",
+    "minimal_risk_state": "DEVICE_DEFINED_SAFE_STATE",
+    "software_stop_not_estop": true
+  },
+  "security": {
+    "identity_mode": "SIMULATED",
+    "data_level": "L1",
+    "profile_signature": "UNSIGNED_SIMULATION",
+    "trust_state": "SIMULATED_UNTRUSTED",
+    "credential_fields_allowed": false
+  }
+}

@@ -3,8 +3,12 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node scripts/check-bilingual.mjs && node scripts/check-cr012.mjs",
+    "test": "node scripts/check-bilingual.mjs && node scripts/check-cr012.mjs && node scripts/check-device-profile.mjs",
     "check:bilingual": "node scripts/check-bilingual.mjs",
-    "check:cr012": "node scripts/check-cr012.mjs"
+    "check:cr012": "node scripts/check-cr012.mjs",
+    "check:device-profile": "node scripts/check-device-profile.mjs"
+  },
+  "devDependencies": {
+    "ajv": "^8.20.0"
   }
 }

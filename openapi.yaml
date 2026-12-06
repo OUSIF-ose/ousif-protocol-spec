@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: OUSIF Connector Northbound API
-  version: 0.7.0-draft.2
+  version: 0.7.0-draft.5
   description: Reference implementation API for simulated interconnection, command transactions, control leases and audit. No live-device compatibility is implied.
 servers:
   - url: /
@@ -217,6 +217,109 @@ paths:
       operationId: listAudit
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       responses: { '200': { $ref: '#/components/responses/Data' } }
+  /connector/v1/{tenant}/onboarding/catalog:
+    get:
+      operationId: getOnboardingCatalog
+      description: Built-in and tenant-custom device types, required and optional parameters, scene roles, discovery paths and the admission-gate sequence.
+      parameters: [{ $ref: '#/components/parameters/Tenant' }]
+      responses: { '200': { $ref: '#/components/responses/Data' } }
+  /connector/v1/{tenant}/onboarding/device-types:
+    post:
+      operationId: createCustomDeviceType
+      description: Creates a tenant-scoped custom type bound to the generic simulator. Credential-bearing parameter names are rejected.
+      parameters: [{ $ref: '#/components/parameters/Tenant' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [type_id, label, device_class, actions, roles, parameters]
+              properties:
+                type_id: { type: string, pattern: '^custom\.[a-z][a-z0-9_]{1,48}$' }
+                label: { type: string }
+                device_class: { type: string, pattern: '^[A-Z][A-Z_]{1,31}$' }
+                actions: { type: array, minItems: 1, items: { type: string } }
+                roles: { type: array, minItems: 1, items: { type: string } }
+                parameters:
+                  type: array
+                  items:
+                    type: object
+                    required: [key, label, type, required]
+                    properties:
+                      key: { type: string }
+                      label: { type: string }
+                      type: { enum: [string, number, boolean, enum] }
+                      required: { type: boolean }
+                      options: { type: array, items: { type: string } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/Error' }, '409': { $ref: '#/components/responses/Error' } }
+  /connector/v1/{tenant}/onboarding/sessions:
+    get:
+      operationId: listOnboardingSessions
+      parameters: [{ $ref: '#/components/parameters/Tenant' }]
+      responses: { '200': { $ref: '#/components/responses/Data' } }
+    post:
+      operationId: createOnboardingSession
+      description: Generates the Device Profile declared in schemas/device-profile.schema.json. The profile digest is not a signature or authorization.
+      parameters: [{ $ref: '#/components/parameters/Tenant' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [device_type, device_id, name, parameters]
+              properties:
+                device_type: { type: string }
+                device_id: { type: string }
+                name: { type: string }
+                vendor: { type: string }
+                model: { type: string }
+                serial_ref: { type: string }
+                firmware_version: { type: string }
+                parameters: { type: object, description: 'Values are checked against the selected device-type parameter definitions.' }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/Error' }, '409': { $ref: '#/components/responses/Error' } }
+  /connector/v1/{tenant}/onboarding/sessions/{session}:
+    get:
+      operationId: getOnboardingSession
+      parameters: [{ $ref: '#/components/parameters/Tenant' }, { name: session, in: path, required: true, schema: { type: string } }]
+      responses: { '200': { $ref: '#/components/responses/Data' }, '404': { $ref: '#/components/responses/Error' } }
+  /connector/v1/{tenant}/onboarding/sessions/{session}/self-check:
+    post:
+      operationId: runOnboardingSelfCheck
+      description: Offline PASS permits only cached policy and local safety behavior. It never grants new online privileges.
+      parameters: [{ $ref: '#/components/parameters/Tenant' }, { name: session, in: path, required: true, schema: { type: string } }]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                mode: { enum: [online, offline], default: online }
+                fault: { enum: [NONE, PROFILE_READABLE, LOCAL_SAFETY, TIME_SYNC], default: NONE }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/Error' } }
+  /connector/v1/{tenant}/onboarding/sessions/{session}/connectivity:
+    post:
+      operationId: verifyOnboardingConnectivity
+      description: Connects only the simulated adapter and records measured processing time. No live device is contacted.
+      parameters: [{ $ref: '#/components/parameters/Tenant' }, { name: session, in: path, required: true, schema: { type: string } }]
+      responses: { '200': { $ref: '#/components/responses/Data' }, '409': { $ref: '#/components/responses/Error' } }
+  /connector/v1/{tenant}/onboarding/sessions/{session}/scenario-check:
+    post:
+      operationId: runOnboardingScenarioCheck
+      description: Verifies the declared role, creates a new-device probe and runs existing simulated scene participants with terminal evidence.
+      parameters: [{ $ref: '#/components/parameters/Tenant' }, { name: session, in: path, required: true, schema: { type: string } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [scene, role]
+              properties:
+                scene: { enum: [S1, S2, S3, S4] }
+                role: { enum: [AERIAL, GROUND, CARRIER, GUIDE, COMMANDER, PERFORMER, OBSERVER] }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/Error' }, '409': { $ref: '#/components/responses/Error' } }
   /connector/v1/{tenant}/scenarios/{scene}/run:
     post:
       operationId: runScenario

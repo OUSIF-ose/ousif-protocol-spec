@@ -23,6 +23,9 @@ This repository follows the revised *OUSIF System Architecture Plan*, *OUSIF Con
 |---|---|
 | `ousif/v1/ousif_v1.proto` | Protobuf semantic baseline for the unified envelope, devices, capabilities, telemetry, commands, results and leases |
 | `schemas/envelope.schema.json` | JSON Schema Draft 2020-12 validation definition for JSON messages |
+| `schemas/device-profile.schema.json` | CR-014 Device Profile structure for identity, capabilities, performance, interfaces, collaboration, security and self-check inputs |
+| `examples/device-profile.ugv.json` | Complete downloadable and validatable UGV Device Profile example |
+| `scripts/check-device-profile.mjs` | Ajv-based Draft 2020-12 positive-example validation and three negative checks |
 | `openapi.yaml` | Northbound REST API of the current Node.js reference implementation, including D1 teleoperation sessions and X2 guide actions |
 | `asyncapi.yaml` | Draft MQTT 5.0 over TLS binding and message boundaries for the revised blueprint's target topic |
 | `MIGRATION.md` | Migration requirements for legacy fields, states, topics, security wording and evidence semantics |
@@ -47,7 +50,7 @@ These changes are **revision candidates** and do not imply approval by the respo
 
 ## Current validation
 
-The current contracts have passed Protobuf parsing and syntax parsing of OpenAPI, AsyncAPI and JSON Schema. CI should additionally cover cross-language compilation, sample-message schema validation, generated-prose comparison and negative tests. Successful parsing is not a substitute for semantic review.
+The current contracts have passed Protobuf parsing and syntax parsing of OpenAPI, AsyncAPI and JSON Schema. CR-014 adds `scripts/check-device-profile.mjs`, which uses Ajv to validate a complete Device Profile against Draft 2020-12 and verifies rejection of missing local safety, unknown actions and enabled credential fields. CI should still add cross-language compilation, more examples, generated-prose comparison and live-device behavior tests. Successful parsing is not a substitute for semantic review.
 
 `scripts/check-bilingual.mjs` checks reciprocal links, shared identifiers, data-level ranges, the blueprint target topic, the legacy topic, evidence semantics and required sections across the Chinese and English versions. `scripts/check-cr012.mjs` additionally checks the mapping schema link, five complete messages, 23 positive / negative cases, field preservation and the publication prohibition. The complete bilingual CR is available in `ousif-docs/CR-012_TOPIC_MIGRATION.md`.
 
