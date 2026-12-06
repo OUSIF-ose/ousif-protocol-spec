@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: OUSIF Connector Northbound API
-  version: 0.7.0-draft.5
+  version: 0.8.0-draft.0
   description: Reference implementation API for simulated interconnection, command transactions, control leases and audit. No live-device compatibility is implied.
 servers:
   - url: /
@@ -325,7 +325,243 @@ paths:
       operationId: runScenario
       parameters: [{ $ref: '#/components/parameters/Tenant' }, { name: scene, in: path, required: true, schema: { enum: [S1, S2, S3, S4] } }]
       responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/Error' } }
+  /connector/v1/{tenant}/authorizations:
+    get:
+      operationId: listAuthorizations
+      parameters: [{ $ref: '#/components/parameters/Tenant' }]
+      responses: { '200': { $ref: '#/components/responses/Data' } }
+    post:
+      operationId: issueSimulatedAuthorization
+      description: Issues only a simulated policy grant, never formal certification or live-device authorization.
+      parameters: [{ $ref: '#/components/parameters/Tenant' }]
+      requestBody: { $ref: '#/components/requestBodies/AuthorizationIssue' }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '409': { $ref: '#/components/responses/Error' } }
+  /connector/v1/{tenant}/authorizations/{authorization}:
+    get:
+      operationId: getAuthorization
+      parameters: [{ $ref: '#/components/parameters/Tenant' }, { name: authorization, in: path, required: true, schema: { type: string } }]
+      responses: { '200': { $ref: '#/components/responses/Data' }, '404': { $ref: '#/components/responses/Error' } }
+  /connector/v1/{tenant}/authorizations/{authorization}/verify:
+    post:
+      operationId: verifyAuthorization
+      description: Offline checks fail closed for expiry, clock error, stale revocation observations, changed Profiles and replay.
+      parameters: [{ $ref: '#/components/parameters/Tenant' }, { name: authorization, in: path, required: true, schema: { type: string } }]
+      requestBody: { $ref: '#/components/requestBodies/AuthorizationVerify' }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/Error' } }
+  /connector/v1/{tenant}/authorizations/{authorization}/revoke:
+    post:
+      operationId: revokeAuthorization
+      parameters: [{ $ref: '#/components/parameters/Tenant' }, { name: authorization, in: path, required: true, schema: { type: string } }]
+      requestBody: { $ref: '#/components/requestBodies/JsonObject' }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '404': { $ref: '#/components/responses/Error' } }
+  /connector/v1/{tenant}/coordination-domains:
+    get:
+      operationId: listCoordinationDomains
+      parameters: [{ $ref: '#/components/parameters/Tenant' }]
+      responses: { '200': { $ref: '#/components/responses/Data' } }
+    post:
+      operationId: createCoordinationDomain
+      description: Requires 2–16 members with independent device, role, operator and simulated authorization bindings.
+      parameters: [{ $ref: '#/components/parameters/Tenant' }]
+      requestBody: { $ref: '#/components/requestBodies/JsonObject' }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '409': { $ref: '#/components/responses/Error' } }
+  /connector/v1/{tenant}/coordination-domains/{domain}/execute:
+    post:
+      operationId: executeCoordinationDomain
+      description: Returns SIMULATED_ACCEPTED only after every member passes; rejected decisions never imply partial physical execution.
+      parameters: [{ $ref: '#/components/parameters/Tenant' }, { name: domain, in: path, required: true, schema: { type: string } }]
+      requestBody: { $ref: '#/components/requestBodies/JsonObject' }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/Error' } }
+  /connector/v1/{tenant}/northbound/tasks:
+    post:
+      operationId: planNorthboundTask
+      description: Creates a capability plan only; authorization_required=true and execution_granted=false.
+      parameters: [{ $ref: '#/components/parameters/Tenant' }]
+      requestBody: { $ref: '#/components/requestBodies/JsonObject' }
+      responses: { '200': { $ref: '#/components/responses/Data' } }
+  /connector/v1/{tenant}/model-adapters:
+    get:
+      operationId: listModelAdapters
+      parameters: [{ $ref: '#/components/parameters/Tenant' }]
+      responses: { '200': { $ref: '#/components/responses/Data' } }
+    post:
+      operationId: registerModelAdapter
+      description: Registers a REVIEW_REQUIRED candidate; connection and dispatch remain disabled.
+      parameters: [{ $ref: '#/components/parameters/Tenant' }]
+      requestBody: { $ref: '#/components/requestBodies/JsonObject' }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '409': { $ref: '#/components/responses/Error' } }
+  /connector/v1/{tenant}/risk/catalog:
+    get:
+      operationId: getRiskCatalog
+      parameters: [{ $ref: '#/components/parameters/Tenant' }]
+      responses: { '200': { $ref: '#/components/responses/Data' } }
+  /connector/v1/{tenant}/risk/events:
+    get:
+      operationId: listRiskEvents
+      parameters: [{ $ref: '#/components/parameters/Tenant' }]
+      responses: { '200': { $ref: '#/components/responses/Data' } }
+    post:
+      operationId: createRiskEvent
+      parameters: [{ $ref: '#/components/parameters/Tenant' }]
+      requestBody: { $ref: '#/components/requestBodies/RiskEvent' }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '404': { $ref: '#/components/responses/Error' } }
+  /connector/v1/{tenant}/risk/events/{event}/assess:
+    post:
+      operationId: assessRiskEvent
+      description: Uses a versioned demonstration prioritization rule, not an actuarial model or device-control output.
+      parameters: [{ $ref: '#/components/parameters/Tenant' }, { name: event, in: path, required: true, schema: { type: string } }]
+      requestBody: { $ref: '#/components/requestBodies/JsonObject' }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '404': { $ref: '#/components/responses/Error' } }
+  /connector/v1/{tenant}/risk/mitigations:
+    get:
+      operationId: listMitigations
+      parameters: [{ $ref: '#/components/parameters/Tenant' }]
+      responses: { '200': { $ref: '#/components/responses/Data' } }
+    post:
+      operationId: createMitigation
+      parameters: [{ $ref: '#/components/parameters/Tenant' }]
+      requestBody: { $ref: '#/components/requestBodies/JsonObject' }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '409': { $ref: '#/components/responses/Error' } }
+  /connector/v1/{tenant}/risk/mitigations/{mitigation}/complete:
+    post:
+      operationId: completeMitigation
+      parameters: [{ $ref: '#/components/parameters/Tenant' }, { name: mitigation, in: path, required: true, schema: { type: string } }]
+      requestBody: { $ref: '#/components/requestBodies/JsonObject' }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '404': { $ref: '#/components/responses/Error' } }
+  /connector/v1/{tenant}/insurance/providers:
+    get:
+      operationId: listInsuranceProviders
+      description: Returns the explicitly simulated provider only.
+      parameters: [{ $ref: '#/components/parameters/Tenant' }]
+      responses: { '200': { $ref: '#/components/responses/Data' } }
+  /connector/v1/{tenant}/insurance/policies:
+    get:
+      operationId: listPolicies
+      parameters: [{ $ref: '#/components/parameters/Tenant' }]
+      responses: { '200': { $ref: '#/components/responses/Data' } }
+    post:
+      operationId: createPolicy
+      parameters: [{ $ref: '#/components/parameters/Tenant' }]
+      requestBody: { $ref: '#/components/requestBodies/Policy' }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/Error' } }
+  /connector/v1/{tenant}/insurance/coverage/check:
+    post:
+      operationId: checkCoverage
+      description: Prechecks eligibility for human review; does not determine insurance coverage or liability.
+      parameters: [{ $ref: '#/components/parameters/Tenant' }]
+      requestBody: { $ref: '#/components/requestBodies/JsonObject' }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '404': { $ref: '#/components/responses/Error' } }
+  /connector/v1/{tenant}/insurance/claims:
+    get:
+      operationId: listClaims
+      parameters: [{ $ref: '#/components/parameters/Tenant' }]
+      responses: { '200': { $ref: '#/components/responses/Data' } }
+    post:
+      operationId: createClaim
+      parameters: [{ $ref: '#/components/parameters/Tenant' }]
+      requestBody: { $ref: '#/components/requestBodies/Claim' }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '409': { $ref: '#/components/responses/Error' } }
+  /connector/v1/{tenant}/insurance/claims/{claim}/submit:
+    post:
+      operationId: submitClaim
+      description: Produces only a simulated receipt and PENDING_INSURER_REVIEW; no live insurer decision is made.
+      parameters: [{ $ref: '#/components/parameters/Tenant' }, { name: claim, in: path, required: true, schema: { type: string } }]
+      requestBody: { $ref: '#/components/requestBodies/JsonObject' }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '409': { $ref: '#/components/responses/Error' } }
 components:
+  requestBodies:
+    JsonObject:
+      required: true
+      content: { application/json: { schema: { type: object, additionalProperties: true } } }
+    AuthorizationIssue:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [device_id, operator_id]
+            properties:
+              device_id: { type: string }
+              operator_id: { type: string }
+              capabilities: { type: array, items: { type: string }, minItems: 1, uniqueItems: true }
+              access_mode: { enum: [SIMULATED_OFFLINE, CONNECTOR_RELAY] }
+              audience: { type: string }
+              expires_at: { type: string, format: date-time }
+              max_offline_seconds: { type: integer, minimum: 1, maximum: 3600 }
+              max_clock_skew_ms: { type: integer, minimum: 0, maximum: 30000 }
+              revocation_cache_max_age_ms: { type: integer, minimum: 0, maximum: 60000 }
+              boot_sequence: { type: integer, minimum: 1 }
+    AuthorizationVerify:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [device_id, mode]
+            properties:
+              device_id: { type: string }
+              operator_id: { type: string }
+              mode: { enum: [online, offline] }
+              action: { type: string }
+              device_time: { type: string, format: date-time, description: Required for offline verification. }
+              revocation_observed_at: { type: string, format: date-time, description: Required for offline verification. }
+              nonce: { type: string, minLength: 8, description: Required for offline verification. }
+              boot_sequence: { type: integer, minimum: 1, description: Required for offline verification. }
+              reconnected: { type: boolean, default: false }
+    RiskEvent:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [event_type, occurred_at, device_id, operator_id, operator_role, severity, exposure, vulnerability, uncertainty, description]
+            properties:
+              event_id: { type: string }
+              event_type: { type: string }
+              occurred_at: { type: string, format: date-time }
+              device_id: { type: string }
+              operator_id: { type: string }
+              operator_role: { enum: [OPERATOR, SAFETY_OFFICER, FLEET_MANAGER, MAINTAINER] }
+              source: { enum: [MANUAL, SIMULATOR, ADAPTER], default: MANUAL }
+              severity: { type: integer, minimum: 1, maximum: 5 }
+              exposure: { type: number, minimum: 0, maximum: 1 }
+              vulnerability: { type: number, minimum: 0, maximum: 1 }
+              uncertainty: { type: number, minimum: 0, maximum: 1 }
+              description: { type: string, maxLength: 2000 }
+              transaction_id: { type: string }
+              session_id: { type: string }
+              authorization_id: { type: string }
+              evidence: { type: array, items: { type: object } }
+    Policy:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [policy_id, insurer_id, product, effective_from, effective_to, coverage, device_ids, terms_version, jurisdiction, document_ref, operator_id]
+            properties:
+              policy_id: { type: string }
+              insurer_id: { const: SIM-INSURER-01 }
+              product: { type: string }
+              effective_from: { type: string, format: date-time }
+              effective_to: { type: string, format: date-time }
+              coverage: { type: array, items: { type: string }, minItems: 1, uniqueItems: true }
+              device_ids: { type: array, items: { type: string }, minItems: 1, uniqueItems: true }
+              terms_version: { type: string }
+              jurisdiction: { type: string }
+              document_ref: { type: string }
+              operator_id: { type: string }
+    Claim:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [policy_id, event_ids, claimant_operator_id]
+            properties:
+              policy_id: { type: string }
+              event_ids: { type: array, items: { type: string }, minItems: 1, uniqueItems: true }
+              claimant_operator_id: { type: string }
   securitySchemes:
     ApiKey:
       type: apiKey
