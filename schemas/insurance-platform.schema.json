@@ -1,0 +1,189 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/OUSIF-ose/ousif-protocol-spec/schemas/insurance-platform.schema.json",
+  "title": "OUSIF insurance-platform request contracts",
+  "description": "Simulation-only request schemas for asset, component, operator, runtime, inspection, maintenance, service-plan and insurance-collaboration records. These schemas do not certify equipment, verify regulatory filing or automate insurance decisions.",
+  "$defs": {
+    "Identifier": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:@-]{1,127}$" },
+    "Text": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "LongText": { "type": "string", "minLength": 1, "maxLength": 2000 },
+    "EvidenceRef": { "type": "string", "minLength": 1, "maxLength": 512, "description": "A non-secret evidence reference; never place credentials or unnecessary personal information here." },
+    "ISODateTime": { "type": "string", "format": "date-time" },
+    "StringList": { "type": "array", "minItems": 1, "maxItems": 1000, "uniqueItems": true, "items": { "type": "string", "minLength": 1 } },
+    "ObjectMap": { "type": "object", "additionalProperties": true },
+    "OrganizationInput": {
+      "type": "object", "additionalProperties": false,
+      "required": ["organization_id", "legal_name", "display_name", "role", "operator_id"],
+      "properties": {
+        "organization_id": { "$ref": "#/$defs/Identifier" }, "legal_name": { "type": "string", "minLength": 1, "maxLength": 256 },
+        "display_name": { "$ref": "#/$defs/Text" },
+        "role": { "enum": ["INSURER", "BROKER", "OEM", "COMPONENT_SUPPLIER", "OPERATOR", "MAINTAINER", "INSPECTION", "CERTIFICATION", "FINANCER", "PLATFORM", "REGULATOR"] },
+        "registration_ref": { "$ref": "#/$defs/Text" },
+        "service_regions": { "type": "array", "maxItems": 1000, "uniqueItems": true, "items": { "type": "string", "maxLength": 64 } },
+        "status": { "enum": ["ACTIVE", "SUSPENDED", "INACTIVE"] }, "public_profile_approved": { "type": "boolean" },
+        "operator_id": { "$ref": "#/$defs/Identifier" }
+      }
+    },
+    "ModelInput": {
+      "type": "object", "additionalProperties": false,
+      "required": ["model_id", "oem_org_id", "model_name", "asset_class", "operator_id"],
+      "properties": {
+        "model_id": { "$ref": "#/$defs/Identifier" }, "oem_org_id": { "$ref": "#/$defs/Identifier" }, "model_name": { "$ref": "#/$defs/Text" },
+        "asset_class": { "enum": ["UAV", "UGV", "ROBOT", "ROBOT_DOG", "USV", "UUV", "INFRA", "OTHER"] },
+        "variant": { "$ref": "#/$defs/Text" }, "firmware_baseline": { "$ref": "#/$defs/Text" },
+        "specifications": { "$ref": "#/$defs/ObjectMap" }, "operator_id": { "$ref": "#/$defs/Identifier" }
+      }
+    },
+    "AssetInput": {
+      "type": "object", "additionalProperties": false,
+      "required": ["asset_id", "model_id", "owner_org_id", "serial_ref", "operator_id"],
+      "properties": {
+        "asset_id": { "$ref": "#/$defs/Identifier" }, "model_id": { "$ref": "#/$defs/Identifier" }, "device_id": { "$ref": "#/$defs/Identifier" },
+        "owner_org_id": { "$ref": "#/$defs/Identifier" }, "serial_ref": { "$ref": "#/$defs/Text" }, "regulatory_id_ref": { "$ref": "#/$defs/Text" },
+        "manufacture_date": { "type": "string", "maxLength": 32 }, "lifecycle_state": { "enum": ["REGISTERED", "ACTIVE", "SUSPENDED", "UNDER_MAINTENANCE", "RETIRED"] },
+        "commissioned_at": { "$ref": "#/$defs/ISODateTime" }, "operator_id": { "$ref": "#/$defs/Identifier" }
+      }
+    },
+    "ComponentModelInput": {
+      "type": "object", "additionalProperties": false,
+      "required": ["component_model_id", "component_type", "model_name", "manufacturer_org_id", "operator_id"],
+      "properties": {
+        "component_model_id": { "$ref": "#/$defs/Identifier" },
+        "component_type": { "enum": ["FLIGHT_CONTROL", "POWER_MOTOR", "ESC", "BATTERY", "PROPELLER", "STRUCTURE", "NAVIGATION", "COMMUNICATION", "PAYLOAD", "SENSOR", "LANDING_ATTACHMENT", "SOFTWARE_FIRMWARE", "OTHER"] },
+        "model_name": { "$ref": "#/$defs/Text" }, "manufacturer_org_id": { "$ref": "#/$defs/Identifier" },
+        "origin_state": { "enum": ["OEM_NEW", "OEM_USED", "THIRD_PARTY", "UNKNOWN"] },
+        "certification_state": { "enum": ["CERTIFIED", "NOT_CERTIFIED", "EXPIRED", "REVOKED", "UNKNOWN"] },
+        "maintenance_interval": { "$ref": "#/$defs/Text" }, "specifications": { "$ref": "#/$defs/ObjectMap" }, "operator_id": { "$ref": "#/$defs/Identifier" }
+      }
+    },
+    "ComponentInstanceInput": {
+      "type": "object", "additionalProperties": false,
+      "required": ["instance_id", "component_model_id", "serial_ref", "operator_id"],
+      "properties": {
+        "instance_id": { "$ref": "#/$defs/Identifier" }, "component_model_id": { "$ref": "#/$defs/Identifier" }, "serial_ref": { "$ref": "#/$defs/Text" },
+        "lot_ref": { "$ref": "#/$defs/Text" }, "manufacture_date": { "type": "string", "maxLength": 32 },
+        "status": { "enum": ["IN_STOCK", "IN_SERVICE", "REMOVED", "UNDER_REVIEW", "RECYCLED", "DISPOSED"] }, "operator_id": { "$ref": "#/$defs/Identifier" }
+      }
+    },
+    "ComponentActionInput": {
+      "type": "object", "additionalProperties": false,
+      "required": ["asset_id", "instance_id", "action", "operator_id", "evidence_ref"],
+      "properties": {
+        "installation_id": { "$ref": "#/$defs/Identifier" }, "asset_id": { "$ref": "#/$defs/Identifier" }, "instance_id": { "$ref": "#/$defs/Identifier" },
+        "work_order_id": { "$ref": "#/$defs/Identifier" }, "action": { "enum": ["INSTALL", "REMOVE", "REPLACE", "CALIBRATE", "INSPECT"] },
+        "occurred_at": { "$ref": "#/$defs/ISODateTime" }, "operator_id": { "$ref": "#/$defs/Identifier" },
+        "calibration_state": { "enum": ["NOT_REQUIRED", "PENDING", "COMPLETED", "FAILED", "UNKNOWN"] },
+        "evidence_ref": { "$ref": "#/$defs/EvidenceRef" }, "notes": { "type": "string", "maxLength": 1000 }
+      }
+    },
+    "OperatorInput": {
+      "type": "object", "additionalProperties": false,
+      "required": ["operator_id", "organization_id", "display_alias", "subject_ref", "role", "privacy_notice_ref", "data_purpose", "retention_until", "created_by"],
+      "properties": {
+        "operator_id": { "$ref": "#/$defs/Identifier" }, "organization_id": { "$ref": "#/$defs/Identifier" }, "display_alias": { "$ref": "#/$defs/Text" },
+        "subject_ref": { "$ref": "#/$defs/Text", "description": "Pseudonymous subject reference, not an identity-card or financial-account number." },
+        "role": { "enum": ["PILOT", "REMOTE_OPERATOR", "SAFETY_OFFICER", "MAINTAINER", "CLAIMS_HANDLER", "REVIEWER", "OTHER"] },
+        "privacy_notice_ref": { "$ref": "#/$defs/EvidenceRef" }, "data_purpose": { "type": "string", "minLength": 1, "maxLength": 512 },
+        "retention_until": { "$ref": "#/$defs/ISODateTime" }, "created_by": { "$ref": "#/$defs/Identifier" }
+      }
+    },
+    "CredentialInput": {
+      "type": "object", "additionalProperties": false,
+      "required": ["credential_id", "subject_type", "subject_id", "credential_type", "issuer", "valid_from", "valid_until", "evidence_ref", "scope", "created_by"],
+      "properties": {
+        "credential_id": { "$ref": "#/$defs/Identifier" }, "subject_type": { "enum": ["ORGANIZATION", "OPERATOR", "ASSET", "COMPONENT_MODEL"] },
+        "subject_id": { "$ref": "#/$defs/Identifier" }, "credential_type": { "$ref": "#/$defs/Text" }, "issuer": { "type": "string", "minLength": 1, "maxLength": 256 },
+        "valid_from": { "$ref": "#/$defs/ISODateTime" }, "valid_until": { "$ref": "#/$defs/ISODateTime" },
+        "verification_state": { "enum": ["DECLARED", "VERIFIED", "UNKNOWN", "EXPIRED", "REVOKED"] },
+        "evidence_ref": { "$ref": "#/$defs/EvidenceRef" }, "scope": { "type": "string", "minLength": 1, "maxLength": 1000 }, "created_by": { "$ref": "#/$defs/Identifier" }
+      }
+    },
+    "ObservationInput": {
+      "type": "object", "additionalProperties": false,
+      "required": ["asset_id", "operator_id", "control_mode", "health_state", "evidence_ref"],
+      "properties": {
+        "observation_id": { "$ref": "#/$defs/Identifier" }, "asset_id": { "$ref": "#/$defs/Identifier" }, "operator_id": { "$ref": "#/$defs/Identifier" },
+        "observed_at": { "$ref": "#/$defs/ISODateTime" }, "control_mode": { "enum": ["AUTONOMOUS", "MANUAL", "REMOTE", "SUPERVISED", "MAINTENANCE", "UNKNOWN"] },
+        "control_session_id": { "$ref": "#/$defs/Text" }, "health_state": { "enum": ["NORMAL", "WARNING", "FAULT", "UNKNOWN"] },
+        "battery_percent": { "type": "number", "minimum": 0, "maximum": 100 }, "readings": { "$ref": "#/$defs/ObjectMap" },
+        "evidence_ref": { "$ref": "#/$defs/EvidenceRef" }
+      }
+    },
+    "InspectionInput": {
+      "type": "object", "additionalProperties": false,
+      "required": ["asset_id", "organization_id", "report_type", "standard_refs", "result", "evidence_ref", "created_by"],
+      "properties": {
+        "inspection_id": { "$ref": "#/$defs/Identifier" }, "asset_id": { "$ref": "#/$defs/Identifier" }, "organization_id": { "$ref": "#/$defs/Identifier" },
+        "report_type": { "enum": ["PRE_OPERATION", "PERIODIC", "DAMAGE", "CALIBRATION", "CERTIFICATION", "OTHER"] },
+        "standard_refs": { "$ref": "#/$defs/StringList" }, "result": { "enum": ["PASS", "FAIL", "CONDITIONAL", "UNKNOWN"] },
+        "findings": { "type": "array", "maxItems": 1000, "uniqueItems": true, "items": { "type": "string", "maxLength": 1000 } },
+        "issued_at": { "$ref": "#/$defs/ISODateTime" }, "valid_until": { "$ref": "#/$defs/ISODateTime" },
+        "verification_state": { "enum": ["DECLARED", "VERIFIED", "UNKNOWN", "REJECTED"] },
+        "evidence_ref": { "$ref": "#/$defs/EvidenceRef" }, "created_by": { "$ref": "#/$defs/Identifier" }
+      }
+    },
+    "MaintenanceInput": {
+      "type": "object", "additionalProperties": false,
+      "required": ["asset_id", "provider_org_id", "work_type", "diagnosis", "operator_id", "evidence_ref"],
+      "properties": {
+        "work_order_id": { "$ref": "#/$defs/Identifier" }, "asset_id": { "$ref": "#/$defs/Identifier" }, "provider_org_id": { "$ref": "#/$defs/Identifier" },
+        "work_type": { "enum": ["REPAIR", "PREVENTIVE", "INSPECTION", "CALIBRATION", "RESIDUAL_ASSESSMENT", "RECALL"] },
+        "diagnosis": { "$ref": "#/$defs/LongText" }, "operator_id": { "$ref": "#/$defs/Identifier" }, "evidence_ref": { "$ref": "#/$defs/EvidenceRef" }
+      }
+    },
+    "MaintenanceCompletionInput": {
+      "type": "object", "additionalProperties": false,
+      "required": ["completed_by", "completion_report", "calibration_state", "completion_evidence_ref"],
+      "properties": {
+        "completed_by": { "$ref": "#/$defs/Identifier" }, "completion_report": { "$ref": "#/$defs/LongText" },
+        "calibration_state": { "enum": ["NOT_REQUIRED", "PENDING", "COMPLETED", "FAILED", "UNKNOWN"] },
+        "residual_state": { "enum": ["REUSE", "REPAIR", "RECYCLE", "DISPOSE", "UNKNOWN"] }, "completion_evidence_ref": { "$ref": "#/$defs/EvidenceRef" }
+      }
+    },
+    "ServicePlanInput": {
+      "type": "object", "additionalProperties": false,
+      "required": ["plan_id", "provider_org_id", "plan_type", "asset_ids", "valid_from", "valid_until", "entitlements", "document_ref", "operator_id"],
+      "properties": {
+        "plan_id": { "$ref": "#/$defs/Identifier" }, "provider_org_id": { "$ref": "#/$defs/Identifier" },
+        "plan_type": { "enum": ["WARRANTY", "EXTENDED_WARRANTY", "SERVICE_CONTRACT", "INSURANCE_POLICY", "MAINTENANCE_PACKAGE"] },
+        "asset_ids": { "$ref": "#/$defs/StringList" }, "valid_from": { "$ref": "#/$defs/ISODateTime" }, "valid_until": { "$ref": "#/$defs/ISODateTime" },
+        "entitlements": { "type": "array", "minItems": 1, "maxItems": 1000, "items": { "$ref": "#/$defs/ObjectMap" } },
+        "verification_state": { "enum": ["DECLARED", "VERIFIED", "UNKNOWN"] }, "document_ref": { "$ref": "#/$defs/EvidenceRef" }, "operator_id": { "$ref": "#/$defs/Identifier" }
+      }
+    },
+    "InsuranceProductInput": {
+      "type": "object", "additionalProperties": false,
+      "required": ["product_id", "insurer_org_id", "product_code", "product_name", "coverage", "terms_version", "effective_from", "effective_to", "document_ref", "operator_id"],
+      "properties": {
+        "product_id": { "$ref": "#/$defs/Identifier" }, "insurer_org_id": { "$ref": "#/$defs/Identifier" }, "broker_org_id": { "$ref": "#/$defs/Identifier" },
+        "product_code": { "type": "string", "minLength": 1, "maxLength": 64 }, "product_name": { "type": "string", "minLength": 1, "maxLength": 256 },
+        "coverage": { "type": "array", "minItems": 1, "maxItems": 1000, "uniqueItems": true, "items": { "enum": ["THIRD_PARTY_LIABILITY", "HULL_DAMAGE", "OPERATOR_ACCIDENT", "CARGO", "CYBER_DATA", "RECALL", "OTHER"] } },
+        "terms_version": { "type": "string", "minLength": 1, "maxLength": 64 }, "effective_from": { "$ref": "#/$defs/ISODateTime" }, "effective_to": { "$ref": "#/$defs/ISODateTime" },
+        "review_state": { "enum": ["DRAFT", "UNDER_REVIEW", "PILOT_AUTHORIZED", "SUSPENDED"] }, "document_ref": { "$ref": "#/$defs/EvidenceRef" },
+        "operator_id": { "$ref": "#/$defs/Identifier" }
+      }
+    },
+    "PartnerLinkInput": {
+      "type": "object", "additionalProperties": false,
+      "required": ["link_id", "from_org_id", "to_org_id", "relation_type", "agreement_ref", "valid_from", "valid_until", "operator_id"],
+      "properties": {
+        "link_id": { "$ref": "#/$defs/Identifier" }, "from_org_id": { "$ref": "#/$defs/Identifier" }, "to_org_id": { "$ref": "#/$defs/Identifier" },
+        "relation_type": { "enum": ["UNDERWRITING", "BROKERAGE", "MAINTENANCE", "INSPECTION", "CERTIFICATION", "DATA_SERVICE", "FINANCING", "REINSURANCE", "OTHER"] },
+        "agreement_ref": { "$ref": "#/$defs/EvidenceRef" }, "valid_from": { "$ref": "#/$defs/ISODateTime" }, "valid_until": { "$ref": "#/$defs/ISODateTime" },
+        "verification_state": { "enum": ["DECLARED", "VERIFIED", "UNKNOWN"] }, "publicity_state": { "enum": ["PRIVATE", "PUBLIC_APPROVED"] }, "operator_id": { "$ref": "#/$defs/Identifier" }
+      }
+    },
+    "InspectionRiskLinkInput": {
+      "type": "object", "additionalProperties": false, "required": ["operator_id"],
+      "properties": { "operator_id": { "$ref": "#/$defs/Identifier" }, "due_at": { "$ref": "#/$defs/ISODateTime" } }
+    },
+    "ImportInput": {
+      "type": "object", "additionalProperties": false, "required": ["resource", "records", "operator_id"],
+      "properties": {
+        "resource": { "enum": ["organizations", "models", "assets", "component_models", "component_instances", "operators", "credentials", "observations", "inspections", "service_plans", "insurance_products", "partner_links"] },
+        "records": { "type": "array", "minItems": 1, "maxItems": 500, "items": { "type": "object", "additionalProperties": true } },
+        "operator_id": { "$ref": "#/$defs/Identifier" }, "dry_run": { "type": "boolean", "default": true }
+      }
+    }
+  }
+}

@@ -24,7 +24,9 @@
 | `schemas/device-profile.schema.json` | CR-014 通用设备 Profile 的身份、能力、性能、接口、协同、安全和自检输入结构 |
 | `examples/device-profile.ugv.json` | 可下载、可校验的完整 UGV Device Profile 示例 |
 | `scripts/check-device-profile.mjs` | 使用 Ajv 执行 Draft 2020-12 正向样例与三类负向检查 |
-| `openapi.yaml` | 当前 Node.js 参考实现的北向 REST API，含 D1 远遥会话和 X2 导览动作 |
+| `openapi.yaml` | `0.9.0-draft.0` 北向 REST API：65 个路径、89 个操作，含 D1／X2、授权、风险及 37 个保险平台操作 |
+| `schemas/insurance-platform.schema.json` | 机构、整机、零部件、操作者、运行、检测、维保、服务、产品、合作和导入的请求 Schema |
+| `scripts/check-insurance-platform.mjs` | OpenAPI 语法、Draft 2020-12 请求模型、37 个保险操作及与连接器实际路由的自动比对 |
 | `asyncapi.yaml` | 修订版蓝本目标 Topic 的 MQTT 5.0 over TLS 草案与消息边界 |
 | `MIGRATION.md` | 旧字段、状态、Topic、安全文本与证据语义的迁移要求 |
 | `README.en.md` | 本文档的完整英文版 |
@@ -48,7 +50,7 @@
 
 ## 当前校验
 
-当前契约已通过 Protobuf 解析，以及 OpenAPI／AsyncAPI／JSON Schema 的语法解析。CR-014 新增 `scripts/check-device-profile.mjs`，使用 Ajv 对完整 Device Profile 示例执行 Draft 2020-12 校验，并验证缺少本地安全项、未知动作和启用凭据字段均被拒绝。后续 CI 仍应加入跨语言编译、更多样例、正文生成比对和实机行为测试，不以“能解析”替代语义评审。
+当前契约已通过 Protobuf 解析，以及 OpenAPI／AsyncAPI／JSON Schema 的语法解析。CR-014 新增 `scripts/check-device-profile.mjs`，使用 Ajv 对完整 Device Profile 示例执行 Draft 2020-12 校验，并验证缺少本地安全项、未知动作和启用凭据字段均被拒绝。`0.9.0-draft.0` 的 `scripts/check-insurance-platform.mjs` 使用 YAML、Ajv 和 ajv-formats 校验保险请求 Schema，核对 65 个路径、89 个操作及 37 个保险平台操作与连接器实际路由一致，并覆盖无效角色、空／超量导入和非法电量负向用例。CI 同时检出经审核的连接器主线执行比对。后续仍应加入跨语言编译、更多样例、正文生成比对和实机行为测试，不以“能解析”替代语义评审。
 
 中英文版本通过 `scripts/check-bilingual.mjs` 检查双向链接、共享标识符、数据级别、蓝本目标 Topic、历史 Topic、证据语义和必要章节。`scripts/check-cr012.mjs` 另外检查映射 Schema 链接、5 份完整报文、23 个正负向场景、字段保留和禁止发布规则；完整中英文 CR 见 `ousif-docs/CR-012_TOPIC_MIGRATION.md`。
 

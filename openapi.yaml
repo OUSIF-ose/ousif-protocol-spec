@@ -1,8 +1,8 @@
 openapi: 3.1.0
 info:
   title: OUSIF Connector Northbound API
-  version: 0.8.0-draft.0
-  description: Reference implementation API for simulated interconnection, command transactions, control leases and audit. No live-device compatibility is implied.
+  version: 0.9.0-draft.0
+  description: Reference API for simulated interconnection, control transactions, authorization, risk reduction, asset/component databases, maintenance and insurance collaboration. No live-device compatibility, regulatory filing, coverage decision or live insurer connection is implied.
 servers:
   - url: /
 paths:
@@ -468,6 +468,211 @@ paths:
       parameters: [{ $ref: '#/components/parameters/Tenant' }, { name: claim, in: path, required: true, schema: { type: string } }]
       requestBody: { $ref: '#/components/requestBodies/JsonObject' }
       responses: { '200': { $ref: '#/components/responses/Data' }, '409': { $ref: '#/components/responses/Error' } }
+  /connector/v1/{tenant}/insurance/platform/bootstrap:
+    get:
+      operationId: getInsurancePlatformBootstrap
+      description: Aggregates the simulation catalog, counts, all platform collections, existing simulated policies and providers in one request. No live insurer is connected.
+      parameters: [{ $ref: '#/components/parameters/Tenant' }]
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/Error' }, '429': { $ref: '#/components/responses/Error' } }
+  /connector/v1/{tenant}/insurance/platform/catalog:
+    get:
+      operationId: getInsurancePlatformCatalog
+      description: Returns organization roles, asset classes, component types, import resources and explicit simulation and automation boundaries.
+      parameters: [{ $ref: '#/components/parameters/Tenant' }]
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/Error' }, '429': { $ref: '#/components/responses/Error' } }
+  /connector/v1/{tenant}/insurance/platform/overview:
+    get:
+      operationId: getInsurancePlatformOverview
+      description: Returns tenant-scoped counts and database projection status. Counts are operational observations, not actuarial or certification results.
+      parameters: [{ $ref: '#/components/parameters/Tenant' }]
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/Error' }, '429': { $ref: '#/components/responses/Error' } }
+  /connector/v1/{tenant}/insurance/platform/organizations:
+    get:
+      operationId: listInsuranceOrganizations
+      parameters: [{ $ref: '#/components/parameters/Tenant' }]
+      responses: { '200': { $ref: '#/components/responses/Data' }, '429': { $ref: '#/components/responses/Error' } }
+    post:
+      operationId: registerInsuranceOrganization
+      description: Records a declared organization. A registration reference or VERIFIED credential is not a license verification by OUSIF.
+      parameters: [{ $ref: '#/components/parameters/Tenant' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: 'schemas/insurance-platform.schema.json#/$defs/OrganizationInput' } } } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/Error' }, '409': { $ref: '#/components/responses/Error' }, '429': { $ref: '#/components/responses/Error' } }
+  /connector/v1/{tenant}/insurance/platform/models:
+    get:
+      operationId: listInsuranceModels
+      parameters: [{ $ref: '#/components/parameters/Tenant' }]
+      responses: { '200': { $ref: '#/components/responses/Data' }, '429': { $ref: '#/components/responses/Error' } }
+    post:
+      operationId: registerInsuranceModel
+      parameters: [{ $ref: '#/components/parameters/Tenant' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: 'schemas/insurance-platform.schema.json#/$defs/ModelInput' } } } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/Error' }, '404': { $ref: '#/components/responses/Error' }, '409': { $ref: '#/components/responses/Error' }, '429': { $ref: '#/components/responses/Error' } }
+  /connector/v1/{tenant}/insurance/platform/assets:
+    get:
+      operationId: listInsuranceAssets
+      parameters: [{ $ref: '#/components/parameters/Tenant' }]
+      responses: { '200': { $ref: '#/components/responses/Data' }, '429': { $ref: '#/components/responses/Error' } }
+    post:
+      operationId: registerInsuranceAsset
+      description: Links a declared asset to an existing model and, optionally, a registered simulated connector device. Regulatory identifiers remain separate from internal identifiers.
+      parameters: [{ $ref: '#/components/parameters/Tenant' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: 'schemas/insurance-platform.schema.json#/$defs/AssetInput' } } } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/Error' }, '404': { $ref: '#/components/responses/Error' }, '409': { $ref: '#/components/responses/Error' }, '429': { $ref: '#/components/responses/Error' } }
+  /connector/v1/{tenant}/insurance/platform/assets/{asset}/dossier:
+    get:
+      operationId: getInsuranceAssetDossier
+      description: Exports one simulated asset dossier with model, owner, components, runtime, inspections, maintenance, service plans, policies and risk events.
+      parameters: [{ $ref: '#/components/parameters/Tenant' }, { name: asset, in: path, required: true, schema: { type: string } }]
+      responses: { '200': { $ref: '#/components/responses/Data' }, '404': { $ref: '#/components/responses/Error' }, '429': { $ref: '#/components/responses/Error' } }
+  /connector/v1/{tenant}/insurance/platform/components:
+    get:
+      operationId: listInsuranceComponentModels
+      parameters: [{ $ref: '#/components/parameters/Tenant' }]
+      responses: { '200': { $ref: '#/components/responses/Data' }, '429': { $ref: '#/components/responses/Error' } }
+    post:
+      operationId: registerInsuranceComponentModel
+      parameters: [{ $ref: '#/components/parameters/Tenant' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: 'schemas/insurance-platform.schema.json#/$defs/ComponentModelInput' } } } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/Error' }, '404': { $ref: '#/components/responses/Error' }, '409': { $ref: '#/components/responses/Error' }, '429': { $ref: '#/components/responses/Error' } }
+  /connector/v1/{tenant}/insurance/platform/component-instances:
+    get:
+      operationId: listInsuranceComponentInstances
+      parameters: [{ $ref: '#/components/parameters/Tenant' }]
+      responses: { '200': { $ref: '#/components/responses/Data' }, '429': { $ref: '#/components/responses/Error' } }
+    post:
+      operationId: registerInsuranceComponentInstance
+      parameters: [{ $ref: '#/components/parameters/Tenant' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: 'schemas/insurance-platform.schema.json#/$defs/ComponentInstanceInput' } } } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/Error' }, '404': { $ref: '#/components/responses/Error' }, '409': { $ref: '#/components/responses/Error' }, '429': { $ref: '#/components/responses/Error' } }
+  /connector/v1/{tenant}/insurance/platform/component-actions:
+    post:
+      operationId: recordInsuranceComponentAction
+      description: Records installation, removal, replacement, calibration or inspection with asset, component instance, operator, work order and evidence references.
+      parameters: [{ $ref: '#/components/parameters/Tenant' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: 'schemas/insurance-platform.schema.json#/$defs/ComponentActionInput' } } } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/Error' }, '404': { $ref: '#/components/responses/Error' }, '429': { $ref: '#/components/responses/Error' } }
+  /connector/v1/{tenant}/insurance/platform/installations:
+    get:
+      operationId: listInsuranceComponentActions
+      parameters: [{ $ref: '#/components/parameters/Tenant' }]
+      responses: { '200': { $ref: '#/components/responses/Data' }, '429': { $ref: '#/components/responses/Error' } }
+  /connector/v1/{tenant}/insurance/platform/operators:
+    get:
+      operationId: listInsuranceOperators
+      parameters: [{ $ref: '#/components/parameters/Tenant' }]
+      responses: { '200': { $ref: '#/components/responses/Data' }, '429': { $ref: '#/components/responses/Error' } }
+    post:
+      operationId: registerInsuranceOperator
+      description: Creates a pseudonymous operator record with purpose, privacy notice and retention deadline; it does not collect identity-card or financial-account data.
+      parameters: [{ $ref: '#/components/parameters/Tenant' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: 'schemas/insurance-platform.schema.json#/$defs/OperatorInput' } } } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/Error' }, '404': { $ref: '#/components/responses/Error' }, '409': { $ref: '#/components/responses/Error' }, '429': { $ref: '#/components/responses/Error' } }
+  /connector/v1/{tenant}/insurance/platform/credentials:
+    get:
+      operationId: listInsuranceCredentials
+      parameters: [{ $ref: '#/components/parameters/Tenant' }]
+      responses: { '200': { $ref: '#/components/responses/Data' }, '429': { $ref: '#/components/responses/Error' } }
+    post:
+      operationId: registerInsuranceCredential
+      description: Records a credential reference, issuer, validity and declared scope. Scope and issuer capability must be verified independently.
+      parameters: [{ $ref: '#/components/parameters/Tenant' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: 'schemas/insurance-platform.schema.json#/$defs/CredentialInput' } } } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/Error' }, '404': { $ref: '#/components/responses/Error' }, '409': { $ref: '#/components/responses/Error' }, '429': { $ref: '#/components/responses/Error' } }
+  /connector/v1/{tenant}/insurance/platform/observations:
+    get:
+      operationId: listInsuranceObservations
+      parameters: [{ $ref: '#/components/parameters/Tenant' }]
+      responses: { '200': { $ref: '#/components/responses/Data' }, '429': { $ref: '#/components/responses/Error' } }
+    post:
+      operationId: recordInsuranceObservation
+      description: Records a simulated runtime observation linked to an asset and pseudonymous operator. It does not execute device control.
+      parameters: [{ $ref: '#/components/parameters/Tenant' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: 'schemas/insurance-platform.schema.json#/$defs/ObservationInput' } } } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/Error' }, '404': { $ref: '#/components/responses/Error' }, '429': { $ref: '#/components/responses/Error' } }
+  /connector/v1/{tenant}/insurance/platform/inspections:
+    get:
+      operationId: listInsuranceInspections
+      parameters: [{ $ref: '#/components/parameters/Tenant' }]
+      responses: { '200': { $ref: '#/components/responses/Data' }, '429': { $ref: '#/components/responses/Error' } }
+    post:
+      operationId: recordInsuranceInspection
+      description: Stores a simulated inspection-report reference. DECLARED or VERIFIED in this draft never replaces regulator, certification-body or laboratory verification.
+      parameters: [{ $ref: '#/components/parameters/Tenant' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: 'schemas/insurance-platform.schema.json#/$defs/InspectionInput' } } } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/Error' }, '404': { $ref: '#/components/responses/Error' }, '429': { $ref: '#/components/responses/Error' } }
+  /connector/v1/{tenant}/insurance/platform/inspections/{inspection}/risk-link:
+    post:
+      operationId: linkInsuranceInspectionRisk
+      description: For a non-PASS inspection linked to a connector device, creates or returns the existing simulated risk event, demonstration assessment and mitigation. No coverage decision or device control follows automatically.
+      parameters: [{ $ref: '#/components/parameters/Tenant' }, { name: inspection, in: path, required: true, schema: { type: string } }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: 'schemas/insurance-platform.schema.json#/$defs/InspectionRiskLinkInput' } } } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/Error' }, '404': { $ref: '#/components/responses/Error' }, '409': { $ref: '#/components/responses/Error' }, '429': { $ref: '#/components/responses/Error' } }
+  /connector/v1/{tenant}/insurance/platform/maintenance:
+    get:
+      operationId: listInsuranceMaintenance
+      parameters: [{ $ref: '#/components/parameters/Tenant' }]
+      responses: { '200': { $ref: '#/components/responses/Data' }, '429': { $ref: '#/components/responses/Error' } }
+    post:
+      operationId: createInsuranceMaintenance
+      parameters: [{ $ref: '#/components/parameters/Tenant' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: 'schemas/insurance-platform.schema.json#/$defs/MaintenanceInput' } } } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/Error' }, '404': { $ref: '#/components/responses/Error' }, '409': { $ref: '#/components/responses/Error' }, '429': { $ref: '#/components/responses/Error' } }
+  /connector/v1/{tenant}/insurance/platform/maintenance/{workorder}/complete:
+    post:
+      operationId: completeInsuranceMaintenance
+      description: Completes a simulated work order with the actual completer, completion evidence, calibration and residual-disposition state.
+      parameters: [{ $ref: '#/components/parameters/Tenant' }, { name: workorder, in: path, required: true, schema: { type: string } }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: 'schemas/insurance-platform.schema.json#/$defs/MaintenanceCompletionInput' } } } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/Error' }, '404': { $ref: '#/components/responses/Error' }, '409': { $ref: '#/components/responses/Error' }, '429': { $ref: '#/components/responses/Error' } }
+  /connector/v1/{tenant}/insurance/platform/service-plans:
+    get:
+      operationId: listInsuranceServicePlans
+      parameters: [{ $ref: '#/components/parameters/Tenant' }]
+      responses: { '200': { $ref: '#/components/responses/Data' }, '429': { $ref: '#/components/responses/Error' } }
+    post:
+      operationId: registerInsuranceServicePlan
+      description: Separately models warranty, extended warranty, service contract, maintenance package and insurance-policy plan types; one does not imply another.
+      parameters: [{ $ref: '#/components/parameters/Tenant' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: 'schemas/insurance-platform.schema.json#/$defs/ServicePlanInput' } } } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/Error' }, '404': { $ref: '#/components/responses/Error' }, '409': { $ref: '#/components/responses/Error' }, '429': { $ref: '#/components/responses/Error' } }
+  /connector/v1/{tenant}/insurance/platform/products:
+    get:
+      operationId: listInsuranceProducts
+      parameters: [{ $ref: '#/components/parameters/Tenant' }]
+      responses: { '200': { $ref: '#/components/responses/Data' }, '429': { $ref: '#/components/responses/Error' } }
+    post:
+      operationId: registerInsuranceProduct
+      description: Registers a simulated product and terms version with regulatory_filing_state=NOT_VERIFIED, automatic_pricing=false and automatic_underwriting=false.
+      parameters: [{ $ref: '#/components/parameters/Tenant' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: 'schemas/insurance-platform.schema.json#/$defs/InsuranceProductInput' } } } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/Error' }, '404': { $ref: '#/components/responses/Error' }, '409': { $ref: '#/components/responses/Error' }, '429': { $ref: '#/components/responses/Error' } }
+  /connector/v1/{tenant}/insurance/platform/partner-links:
+    get:
+      operationId: listInsurancePartnerLinks
+      parameters: [{ $ref: '#/components/parameters/Tenant' }]
+      responses: { '200': { $ref: '#/components/responses/Data' }, '429': { $ref: '#/components/responses/Error' } }
+    post:
+      operationId: registerInsurancePartnerLink
+      description: Records a declared or independently verified relationship. PUBLIC_APPROVED requires separate authorization; PRIVATE is the default.
+      parameters: [{ $ref: '#/components/parameters/Tenant' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: 'schemas/insurance-platform.schema.json#/$defs/PartnerLinkInput' } } } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/Error' }, '404': { $ref: '#/components/responses/Error' }, '409': { $ref: '#/components/responses/Error' }, '429': { $ref: '#/components/responses/Error' } }
+  /connector/v1/{tenant}/insurance/platform/imports:
+    get:
+      operationId: listInsuranceImportBatches
+      parameters: [{ $ref: '#/components/parameters/Tenant' }]
+      responses: { '200': { $ref: '#/components/responses/Data' }, '429': { $ref: '#/components/responses/Error' } }
+    post:
+      operationId: importInsuranceRecords
+      description: Validates or imports 1–500 records. dry_run defaults to true. Formal writes may be COMPLETED, PARTIAL or FAILED; row errors are returned explicitly.
+      parameters: [{ $ref: '#/components/parameters/Tenant' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: 'schemas/insurance-platform.schema.json#/$defs/ImportInput' } } } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/Error' }, '429': { $ref: '#/components/responses/Error' } }
+  /connector/v1/{tenant}/insurance/platform/interventions:
+    get:
+      operationId: listInsuranceInterventions
+      parameters: [{ $ref: '#/components/parameters/Tenant' }]
+      responses: { '200': { $ref: '#/components/responses/Data' }, '429': { $ref: '#/components/responses/Error' } }
 components:
   requestBodies:
     JsonObject:

@@ -1,14 +1,18 @@
 {
   "name": "@ousif/protocol-spec",
+  "version": "0.9.0-draft.0",
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node scripts/check-bilingual.mjs && node scripts/check-cr012.mjs && node scripts/check-device-profile.mjs",
+    "test": "node scripts/check-bilingual.mjs && node scripts/check-cr012.mjs && node scripts/check-device-profile.mjs && node scripts/check-insurance-platform.mjs",
     "check:bilingual": "node scripts/check-bilingual.mjs",
     "check:cr012": "node scripts/check-cr012.mjs",
-    "check:device-profile": "node scripts/check-device-profile.mjs"
+    "check:device-profile": "node scripts/check-device-profile.mjs",
+    "check:insurance-platform": "node scripts/check-insurance-platform.mjs"
   },
   "devDependencies": {
-    "ajv": "^8.20.0"
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1",
+    "yaml": "^2.9.1"
   }
 }
