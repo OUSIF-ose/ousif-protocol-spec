@@ -13,11 +13,22 @@ jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Check out protocol candidate
+        uses: actions/checkout@v4
+        with:
+          path: ousif-protocol-spec
+      - name: Check out reviewed connector baseline
+        uses: actions/checkout@v4
+        with:
+          repository: OUSIF-ose/ousif-connector-core
+          ref: main
+          path: ousif-connector-core
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
       - name: Install locked validation dependencies
+        working-directory: ousif-protocol-spec
         run: npm ci
-      - name: Check English and Chinese protocol documents
+      - name: Check bilingual documents, schemas and connector route parity
+        working-directory: ousif-protocol-spec
         run: npm test
