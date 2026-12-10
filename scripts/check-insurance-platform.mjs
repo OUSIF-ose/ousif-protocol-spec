@@ -34,8 +34,9 @@ const validObservation = { asset_id: 'asset-demo', operator_id: 'operator.demo',
 if (!observation(validObservation)) throw new Error('Valid observation was rejected');
 if (observation({ ...validObservation, battery_percent: 101 })) throw new Error('Invalid battery percentage was accepted');
 
-const serverFile = path.join(connector, 'src', 'server.js');
-if (!fs.existsSync(serverFile)) throw new Error(`Connector source is required for route comparison: ${serverFile}`);
+// ousif-connector-core keeps the core under packages/core; the older single-package layout is still accepted.
+const serverFile = [path.join(connector, 'packages', 'core', 'src', 'server.js'), path.join(connector, 'src', 'server.js')].find((file) => fs.existsSync(file));
+if (!serverFile) throw new Error(`Connector source is required for route comparison: ${connector}`);
 const server = fs.readFileSync(serverFile, 'utf8');
 const expected = new Map([['GET /healthz', '/healthz']]);
 for (const match of server.matchAll(/\['(GET|POST|DELETE)',\s*'([^']+)'/g)) {
