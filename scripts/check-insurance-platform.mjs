@@ -6,13 +6,12 @@ import addFormats from 'ajv-formats';
 import YAML from 'yaml';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const connector = path.resolve(process.env.OUSIF_CONNECTOR_ROOT || path.join(root, '..', 'ousif-connector-core'));
 const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
 const document = YAML.parse(read('openapi.yaml'), { uniqueKeys: true });
 const schema = JSON.parse(read('schemas/insurance-platform.schema.json'));
 const packageJson = JSON.parse(read('package.json'));
 if (document.openapi !== '3.1.0') throw new Error('OpenAPI 3.1 is required');
-if (document.info.version !== '0.9.0-draft.0' || packageJson.version !== document.info.version) throw new Error('OpenAPI and package versions must both be 0.9.0-draft.0');
+if (packageJson.version !== document.info.version) throw new Error(`OpenAPI info.version (${document.info.version}) must equal the package version (${packageJson.version})`);
 
 const ajv = new Ajv2020({ allErrors: true, strict: true });
 addFormats(ajv);
@@ -34,16 +33,7 @@ const validObservation = { asset_id: 'asset-demo', operator_id: 'operator.demo',
 if (!observation(validObservation)) throw new Error('Valid observation was rejected');
 if (observation({ ...validObservation, battery_percent: 101 })) throw new Error('Invalid battery percentage was accepted');
 
-// ousif-connector-core keeps the core under packages/core; the older single-package layout is still accepted.
-const serverFile = [path.join(connector, 'packages', 'core', 'src', 'server.js'), path.join(connector, 'src', 'server.js')].find((file) => fs.existsSync(file));
-if (!serverFile) throw new Error(`Connector source is required for route comparison: ${connector}`);
-const server = fs.readFileSync(serverFile, 'utf8');
-const expected = new Map([['GET /healthz', '/healthz']]);
-for (const match of server.matchAll(/\['(GET|POST|DELETE)',\s*'([^']+)'/g)) {
-  if (!match[2].startsWith('/connector/')) continue;
-  const route = match[2].replace(/:([A-Za-z]+)/g, '{$1}');
-  expected.set(`${match[1]} ${route}`, route);
-}
+// This repository checks the specification only. Implementations check themselves against a pinned specification tag.
 const actual = new Set();
 const operationIds = new Set();
 for (const [route, item] of Object.entries(document.paths)) {
@@ -61,10 +51,9 @@ for (const [route, item] of Object.entries(document.paths)) {
     }
   }
 }
-const missing = [...expected.keys()].filter((key) => !actual.has(key));
-const extra = [...actual].filter((key) => !expected.has(key));
-if (missing.length || extra.length) throw new Error(`Route mismatch. Missing=${JSON.stringify(missing)} Extra=${JSON.stringify(extra)}`);
-if (!server.includes("version: '0.9.0-draft.0'")) throw new Error('Connector health version is not 0.9.0-draft.0');
+// Fixed counts make every added or removed operation an explicit, reviewed change.
+const pathCount = Object.keys(document.paths).length;
+if (pathCount !== 65 || actual.size !== 89) throw new Error(`Expected 65 paths and 89 operations, found ${pathCount} and ${actual.size}`);
 const insuranceOperations = [...actual].filter((key) => key.includes('/insurance/platform/')).length;
 if (insuranceOperations !== 37) throw new Error(`Expected 37 insurance-platform operations, found ${insuranceOperations}`);
-console.log(`PASS OpenAPI: ${Object.keys(document.paths).length} paths, ${actual.size} operations, ${insuranceOperations} insurance-platform operations; route parity and request schemas verified.`);
+console.log(`PASS OpenAPI: ${Object.keys(document.paths).length} paths, ${actual.size} operations, ${insuranceOperations} insurance-platform operations; operationIds, success responses and request schemas verified.`);
