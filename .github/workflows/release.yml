@@ -1,7 +1,9 @@
 name: Release
 
-# Runs when a version tag is pushed. The release is created only if every check passes.
+# An Owner runs this from the Actions tab (Run workflow on main), or pushes a version tag.
+# The tag v<package.json version> and the release are created only if every check passes.
 on:
+  workflow_dispatch:
   push:
     tags: ['v*']
 
@@ -19,11 +21,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - name: The tag must match the specification version and have release notes
+      - name: Work out the tag and check the release notes
         run: |
           version=$(node -p "require('./package.json').version")
-          if [ "$GITHUB_REF_NAME" != "v$version" ]; then echo "Tag $GITHUB_REF_NAME does not match package.json $version"; exit 1; fi
-          test -f "releases/$GITHUB_REF_NAME.md" || { echo "Missing releases/$GITHUB_REF_NAME.md"; exit 1; }
+          tag="v$version"
+          if [ "$GITHUB_REF_TYPE" = "tag" ] && [ "$GITHUB_REF_NAME" != "$tag" ]; then echo "Tag $GITHUB_REF_NAME does not match package.json $version"; exit 1; fi
+          if [ "$GITHUB_REF_TYPE" = "branch" ] && [ "$GITHUB_REF_NAME" != "main" ]; then echo "Release only from main"; exit 1; fi
+          if [ "$GITHUB_REF_TYPE" = "branch" ] && git ls-remote --exit-code --tags origin "refs/tags/$tag" > /dev/null; then echo "$tag already exists"; exit 1; fi
+          test -f "releases/$tag.md" || { echo "Missing releases/$tag.md"; exit 1; }
+          echo "TAG=$tag" >> "$GITHUB_ENV"
       - run: npm ci
       - run: npm test
       - name: Create the GitHub Release
@@ -31,7 +37,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           prerelease=""
-          case "$GITHUB_REF_NAME" in *-*) prerelease="--prerelease" ;; esac
-          gh release create "$GITHUB_REF_NAME" --verify-tag $prerelease \
-            --title "ousif-protocol-spec $GITHUB_REF_NAME" --notes-file "releases/$GITHUB_REF_NAME.md" \
+          case "$TAG" in *-*) prerelease="--prerelease" ;; esac
+          gh release create "$TAG" --target "$GITHUB_SHA" $prerelease \
+            --title "ousif-protocol-spec $TAG" --notes-file "releases/$TAG.md" \
             openapi.yaml asyncapi.yaml

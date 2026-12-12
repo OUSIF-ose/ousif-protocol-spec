@@ -66,7 +66,7 @@ The same check runs through `check-bilingual.yml` on pushes, pull requests and m
 
 ## Versions and releases
 
-The specification is released as Git tags named `v` plus the version, for example `v0.9.0`. The version must match `info.version` in `openapi.yaml` and `package.json`, which `npm test` checks. The MQTT transport profile described by `asyncapi.yaml` has its own version (currently `1.0.0-draft`) and is released with the specification tag. A published tag is never changed; any change to the specification is released as a new version. When a tag is pushed, `release.yml` reruns every check and, if they pass, creates a GitHub Release with `openapi.yaml` and `asyncapi.yaml` attached; notes for each version are in the `releases/` directory. Implementations and conformance tests reference the specification by a fixed tag, not by `main`.
+The specification is released as Git tags named `v` plus the version, for example `v0.9.0`. The version must match `info.version` in `openapi.yaml` and `package.json`, which `npm test` checks. The MQTT transport profile described by `asyncapi.yaml` has its own version (currently `1.0.0-draft`) and is released with the specification tag. A published tag is never changed; any change to the specification is released as a new version. To release, an Owner runs the `Release` workflow on `main` from the Actions tab (or pushes a tag): `release.yml` reruns every check and, only if they pass, creates the tag `v` plus the version and a GitHub Release with `openapi.yaml` and `asyncapi.yaml` attached; notes for each version are in the `releases/` directory. Implementations and conformance tests reference the specification by a fixed tag, not by `main`.
 
 ## Contribute to a revision
 
