@@ -26,7 +26,7 @@ This repository follows the revised *OUSIF System Architecture Plan*, *OUSIF Con
 | `schemas/device-profile.schema.json` | CR-014 Device Profile structure for identity, capabilities, performance, interfaces, collaboration, security and self-check inputs |
 | `examples/device-profile.ugv.json` | Complete downloadable and validatable UGV Device Profile example |
 | `scripts/check-device-profile.mjs` | Ajv-based Draft 2020-12 positive-example validation and three negative checks |
-| `openapi.yaml` | `0.9.0-draft.0` northbound REST API: 65 paths and 89 operations, including D1/X2, authorization, risk and 37 insurance-platform operations |
+| `openapi.yaml` | `0.9.0` northbound REST API: 65 paths and 89 operations, including D1/X2, authorization, risk and 37 insurance-platform operations |
 | `schemas/insurance-platform.schema.json` | Request schemas for organizations, assets, components, operators, observations, inspections, maintenance, service plans, products, partnerships and imports |
 | `scripts/check-insurance-platform.mjs` | OpenAPI syntax, Draft 2020-12 request models, path and operation counts, and 37 insurance operations |
 | `asyncapi.yaml` | Draft MQTT 5.0 over TLS binding and message boundaries for the revised blueprint's target topic |
@@ -52,7 +52,7 @@ These changes are **revision candidates** and do not imply approval by the respo
 
 ## Current validation
 
-The current contracts have passed Protobuf parsing and syntax parsing of OpenAPI, AsyncAPI and JSON Schema. CR-014 adds `scripts/check-device-profile.mjs`, which uses Ajv to validate a complete Device Profile against Draft 2020-12 and verifies rejection of missing local safety, unknown actions and enabled credential fields. In `0.9.0-draft.0`, `scripts/check-insurance-platform.mjs` uses YAML, Ajv and ajv-formats to validate insurance request schemas, check the counts of 65 paths, 89 operations and 37 insurance-platform operations, and exercise negative cases for invalid roles, empty/oversized imports and invalid battery values. This repository checks the specification only and never reads an implementation's source code; each implementation checks itself against a pinned specification version. Cross-language compilation, more examples, generated-prose comparison and live-device behavior tests remain subsequent work. Successful parsing is not a substitute for semantic review.
+The current contracts have passed Protobuf parsing and syntax parsing of OpenAPI, AsyncAPI and JSON Schema. CR-014 adds `scripts/check-device-profile.mjs`, which uses Ajv to validate a complete Device Profile against Draft 2020-12 and verifies rejection of missing local safety, unknown actions and enabled credential fields. In `0.9.0`, `scripts/check-insurance-platform.mjs` uses YAML, Ajv and ajv-formats to validate insurance request schemas, check the counts of 65 paths, 89 operations and 37 insurance-platform operations, and exercise negative cases for invalid roles, empty/oversized imports and invalid battery values. This repository checks the specification only and never reads an implementation's source code; each implementation checks itself against a pinned specification version. Cross-language compilation, more examples, generated-prose comparison and live-device behavior tests remain subsequent work. Successful parsing is not a substitute for semantic review.
 
 `scripts/check-bilingual.mjs` checks reciprocal links, shared identifiers, data-level ranges, the blueprint target topic, the legacy topic, evidence semantics and required sections across the Chinese and English versions. `scripts/check-cr012.mjs` additionally checks the mapping schema link, five complete messages, 23 positive / negative cases, field preservation and the publication prohibition. The complete bilingual CR is available in `ousif-docs/CR-012_TOPIC_MIGRATION.md`.
 
@@ -66,7 +66,7 @@ The same check runs through `check-bilingual.yml` on pushes, pull requests and m
 
 ## Versions and releases
 
-The specification is released as Git tags named `v` plus the version, for example `v0.9.0-draft.0`. The version must match `info.version` in `openapi.yaml` and `package.json`, which `npm test` checks. The MQTT transport profile described by `asyncapi.yaml` has its own version (currently `1.0.0-draft`) and is released with the specification tag. A published tag is never changed; any change to the specification is released as a new version. Implementations and conformance tests reference the specification by a fixed tag, not by `main`.
+The specification is released as Git tags named `v` plus the version, for example `v0.9.0`. The version must match `info.version` in `openapi.yaml` and `package.json`, which `npm test` checks. The MQTT transport profile described by `asyncapi.yaml` has its own version (currently `1.0.0-draft`) and is released with the specification tag. A published tag is never changed; any change to the specification is released as a new version. When a tag is pushed, `release.yml` reruns every check and, if they pass, creates a GitHub Release with `openapi.yaml` and `asyncapi.yaml` attached; notes for each version are in the `releases/` directory. Implementations and conformance tests reference the specification by a fixed tag, not by `main`.
 
 ## Contribute to a revision
 
