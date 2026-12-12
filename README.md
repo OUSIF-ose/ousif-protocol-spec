@@ -26,7 +26,7 @@
 | `scripts/check-device-profile.mjs` | 使用 Ajv 执行 Draft 2020-12 正向样例与三类负向检查 |
 | `openapi.yaml` | `0.9.0-draft.0` 北向 REST API：65 个路径、89 个操作，含 D1／X2、授权、风险及 37 个保险平台操作 |
 | `schemas/insurance-platform.schema.json` | 机构、整机、零部件、操作者、运行、检测、维保、服务、产品、合作和导入的请求 Schema |
-| `scripts/check-insurance-platform.mjs` | OpenAPI 语法、Draft 2020-12 请求模型、37 个保险操作及与连接器实际路由的自动比对 |
+| `scripts/check-insurance-platform.mjs` | OpenAPI 语法、Draft 2020-12 请求模型、路径与操作总数及 37 个保险操作 |
 | `asyncapi.yaml` | 修订版蓝本目标 Topic 的 MQTT 5.0 over TLS 草案与消息边界 |
 | `MIGRATION.md` | 旧字段、状态、Topic、安全文本与证据语义的迁移要求 |
 | `README.en.md` | 本文档的完整英文版 |
@@ -50,7 +50,7 @@
 
 ## 当前校验
 
-当前契约已通过 Protobuf 解析，以及 OpenAPI／AsyncAPI／JSON Schema 的语法解析。CR-014 新增 `scripts/check-device-profile.mjs`，使用 Ajv 对完整 Device Profile 示例执行 Draft 2020-12 校验，并验证缺少本地安全项、未知动作和启用凭据字段均被拒绝。`0.9.0-draft.0` 的 `scripts/check-insurance-platform.mjs` 使用 YAML、Ajv 和 ajv-formats 校验保险请求 Schema，核对 65 个路径、89 个操作及 37 个保险平台操作与连接器实际路由一致，并覆盖无效角色、空／超量导入和非法电量负向用例。CI 同时检出经审核的连接器主线执行比对。后续仍应加入跨语言编译、更多样例、正文生成比对和实机行为测试，不以“能解析”替代语义评审。
+当前契约已通过 Protobuf 解析，以及 OpenAPI／AsyncAPI／JSON Schema 的语法解析。CR-014 新增 `scripts/check-device-profile.mjs`，使用 Ajv 对完整 Device Profile 示例执行 Draft 2020-12 校验，并验证缺少本地安全项、未知动作和启用凭据字段均被拒绝。`0.9.0-draft.0` 的 `scripts/check-insurance-platform.mjs` 使用 YAML、Ajv 和 ajv-formats 校验保险请求 Schema，核对 65 个路径、89 个操作和 37 个保险平台操作，并覆盖无效角色、空／超量导入和非法电量负向用例。本仓库只校验规范自身，不读取任何实现的源码；实现与规范是否一致，由实现方按固定的规范版本自检。后续仍应加入跨语言编译、更多样例、正文生成比对和实机行为测试，不以“能解析”替代语义评审。
 
 中英文版本通过 `scripts/check-bilingual.mjs` 检查双向链接、共享标识符、数据级别、蓝本目标 Topic、历史 Topic、证据语义和必要章节。`scripts/check-cr012.mjs` 另外检查映射 Schema 链接、5 份完整报文、23 个正负向场景、字段保留和禁止发布规则；完整中英文 CR 见 `ousif-docs/CR-012_TOPIC_MIGRATION.md`。
 
@@ -61,6 +61,10 @@ npm test
 ```
 
 该检查同时由 `check-bilingual.yml` 在 push、pull request 和手动触发时执行。
+
+## 版本与发布
+
+规范以 Git tag 发布，tag 名为 `v` 加版本号，例如 `v0.9.0-draft.0`。版本号须与 `openapi.yaml` 的 `info.version` 和 `package.json` 一致，由 `npm test` 检查；`asyncapi.yaml` 描述的 MQTT 传输配置另有自己的版本号（当前为 `1.0.0-draft`），随规范 tag 一起发布。已发布的 tag 不再改动，规范有任何变化都发布新版本。实现和一致性测试按固定 tag 引用规范，不跟随 `main`。
 
 ## 参与修订
 
