@@ -4,7 +4,7 @@
 >
 > 双名口径：**Open Unmanned Systems Interconnection Framework** 面向系统与场景互联；**Open Unmanned Systems Interface Framework** 面向产品接口标准化。二者共用同一套 `.proto` 契约。
 
-规范文档采用 CC BY 4.0；代码与 Schema 采用 Apache-2.0，详见 [LICENSE](LICENSE)。
+规范文档采用 CC BY 4.0；代码与 Schema 采用 Apache-2.0。适用范围见 [NOTICE](NOTICE)，全文见 [LICENSE](LICENSE)（Apache-2.0）和 [LICENSE-CC-BY-4.0](LICENSE-CC-BY-4.0)。
 
 ## 修订版蓝本基线
 

@@ -6,7 +6,7 @@
 >
 > This is the full English translation of [`README.md`](README.md). The Chinese document is the working source of truth; both language versions must be updated in the same change.
 
-Specification documents are licensed under CC BY 4.0; code and schemas are licensed under Apache-2.0. See [LICENSE](LICENSE).
+Specification documents are licensed under CC BY 4.0; code and schemas are licensed under Apache-2.0. [NOTICE](NOTICE) states which parts each covers; the full texts are in [LICENSE](LICENSE) (Apache-2.0) and [LICENSE-CC-BY-4.0](LICENSE-CC-BY-4.0).
 
 ## Revised-blueprint baseline
 
