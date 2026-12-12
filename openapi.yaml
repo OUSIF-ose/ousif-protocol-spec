@@ -12,16 +12,17 @@ paths:
       security: []
       responses:
         '200': { description: Service health, content: { application/json: { schema: { type: object } } } }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
   /connector/v1/{tenant}/system:
     get:
       operationId: getSystem
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
-      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/Error' } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
   /connector/v1/{tenant}/devices:
     get:
       operationId: listDevices
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
-      responses: { '200': { $ref: '#/components/responses/Data' } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
     post:
       operationId: registerDevice
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
@@ -39,7 +40,7 @@ paths:
                 adapter_id: { type: string }
                 simulation: { const: true }
                 data_level: { enum: [L0, L1, L2, L3], default: L1 }
-      responses: { '201': { $ref: '#/components/responses/Data' }, '403': { $ref: '#/components/responses/Error' } }
+      responses: { '201': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '403': { $ref: '#/components/responses/Error' }, '413': { $ref: '#/components/responses/PayloadTooLarge' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
   /connector/v1/{tenant}/telemetry:
     post:
       operationId: reportTelemetry
@@ -57,12 +58,12 @@ paths:
                 sequence: { type: integer, minimum: 0 }
                 occurred_at: { type: string, format: date-time }
                 payload: { type: object }
-      responses: { '200': { $ref: '#/components/responses/Data' }, '404': { $ref: '#/components/responses/Error' } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '404': { $ref: '#/components/responses/Error' }, '413': { $ref: '#/components/responses/PayloadTooLarge' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
   /connector/v1/{tenant}/adapters:
     get:
       operationId: listAdapters
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
-      responses: { '200': { $ref: '#/components/responses/Data' } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
   /connector/v1/{tenant}/adapters/{adapter}/ingest:
     post:
       operationId: ingestAdapterMessage
@@ -78,12 +79,12 @@ paths:
                 device_id: { type: string }
                 topic: { type: string }
                 message: { type: object }
-      responses: { '200': { $ref: '#/components/responses/Data' }, '404': { $ref: '#/components/responses/Error' } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '404': { $ref: '#/components/responses/Error' }, '413': { $ref: '#/components/responses/PayloadTooLarge' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
   /connector/v1/{tenant}/tasks:
     get:
       operationId: listTasks
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
-      responses: { '200': { $ref: '#/components/responses/Data' } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
     post:
       operationId: dispatchTask
       description: ACCEPTED is not SUCCEEDED. Replaying the same source, transaction and action with an identical business request returns the existing task; a different request is rejected.
@@ -95,8 +96,12 @@ paths:
             schema: { $ref: '#/components/schemas/DispatchRequest' }
       responses:
         '200': { $ref: '#/components/responses/Data' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
         '409': { description: Lease or idempotency conflict, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
         '410': { description: Command expired, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
   /connector/v1/{tenant}/tasks/{transaction}/results:
     post:
       operationId: reportTaskResult
@@ -112,7 +117,7 @@ paths:
                 state: { enum: [RUNNING, PAUSED, SUCCEEDED, FAILED, CANCELLED, ABORTED, EXPIRED, UNKNOWN] }
                 result: { type: ['object', 'null'] }
                 evidence_id: { type: string }
-      responses: { '200': { $ref: '#/components/responses/Data' }, '409': { $ref: '#/components/responses/Error' } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '409': { $ref: '#/components/responses/Error' }, '413': { $ref: '#/components/responses/PayloadTooLarge' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
   /connector/v1/{tenant}/leases:
     post:
       operationId: acquireLease
@@ -128,7 +133,7 @@ paths:
                 device_id: { type: string }
                 owner: { type: string }
                 ttl_seconds: { type: integer, minimum: 5, maximum: 300, default: 60 }
-      responses: { '200': { $ref: '#/components/responses/Data' }, '409': { $ref: '#/components/responses/Error' } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '409': { $ref: '#/components/responses/Error' }, '413': { $ref: '#/components/responses/PayloadTooLarge' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
   /connector/v1/{tenant}/leases/{lease}:
     delete:
       operationId: releaseLease
@@ -139,7 +144,7 @@ paths:
             schema:
               type: object
               properties: { owner: { type: string }, device_id: { type: string } }
-      responses: { '200': { $ref: '#/components/responses/Data' }, '404': { $ref: '#/components/responses/Error' } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '404': { $ref: '#/components/responses/Error' }, '413': { $ref: '#/components/responses/PayloadTooLarge' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
   /connector/v1/{tenant}/teleop/sessions:
     post:
       operationId: createTeleopSession
@@ -155,7 +160,7 @@ paths:
               properties:
                 device_id: { type: string }
                 owner: { type: string, minLength: 2, maxLength: 128 }
-      responses: { '200': { $ref: '#/components/responses/Data' }, '409': { $ref: '#/components/responses/Error' } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '409': { $ref: '#/components/responses/Error' }, '413': { $ref: '#/components/responses/PayloadTooLarge' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
   /connector/v1/{tenant}/teleop/sessions/{session}/heartbeat:
     post:
       operationId: heartbeatTeleopSession
@@ -178,7 +183,7 @@ paths:
                     linear_x_m_s: { type: number, minimum: -1, maximum: 1 }
                     angular_z_rad_s: { type: number, minimum: -0.5, maximum: 0.5 }
                     lateral_y_m_s: { type: number, const: 0 }
-      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/Error' }, '409': { $ref: '#/components/responses/Error' }, '410': { $ref: '#/components/responses/Error' } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '409': { $ref: '#/components/responses/Error' }, '410': { $ref: '#/components/responses/Error' }, '413': { $ref: '#/components/responses/PayloadTooLarge' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
   /connector/v1/{tenant}/teleop/sessions/{session}/action:
     post:
       operationId: dispatchTeleopAction
@@ -192,7 +197,7 @@ paths:
               required: [action]
               properties:
                 action: { enum: [robot.stand, robot.lie, robot.stop, safety.stop] }
-      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/Error' }, '410': { $ref: '#/components/responses/Error' } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '410': { $ref: '#/components/responses/Error' }, '413': { $ref: '#/components/responses/PayloadTooLarge' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
   /connector/v1/{tenant}/teleop/sessions/{session}/stop:
     post:
       operationId: stopTeleopSession
@@ -206,23 +211,23 @@ paths:
               properties:
                 reason: { type: string }
                 safety: { type: boolean, default: false }
-      responses: { '200': { $ref: '#/components/responses/Data' }, '410': { $ref: '#/components/responses/Error' } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '410': { $ref: '#/components/responses/Error' }, '413': { $ref: '#/components/responses/PayloadTooLarge' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
   /connector/v1/{tenant}/teleop/sessions/{session}:
     delete:
       operationId: endTeleopSession
       parameters: [{ $ref: '#/components/parameters/Tenant' }, { name: session, in: path, required: true, schema: { type: string } }]
-      responses: { '200': { $ref: '#/components/responses/Data' }, '410': { $ref: '#/components/responses/Error' } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '410': { $ref: '#/components/responses/Error' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
   /connector/v1/{tenant}/audit:
     get:
       operationId: listAudit
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
-      responses: { '200': { $ref: '#/components/responses/Data' } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
   /connector/v1/{tenant}/onboarding/catalog:
     get:
       operationId: getOnboardingCatalog
       description: Built-in and tenant-custom device types, required and optional parameters, scene roles, discovery paths and the admission-gate sequence.
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
-      responses: { '200': { $ref: '#/components/responses/Data' } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
   /connector/v1/{tenant}/onboarding/device-types:
     post:
       operationId: createCustomDeviceType
@@ -252,12 +257,12 @@ paths:
                       type: { enum: [string, number, boolean, enum] }
                       required: { type: boolean }
                       options: { type: array, items: { type: string } }
-      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/Error' }, '409': { $ref: '#/components/responses/Error' } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '409': { $ref: '#/components/responses/Error' }, '413': { $ref: '#/components/responses/PayloadTooLarge' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
   /connector/v1/{tenant}/onboarding/sessions:
     get:
       operationId: listOnboardingSessions
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
-      responses: { '200': { $ref: '#/components/responses/Data' } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
     post:
       operationId: createOnboardingSession
       description: Generates the Device Profile declared in schemas/device-profile.schema.json. The profile digest is not a signature or authorization.
@@ -278,12 +283,12 @@ paths:
                 serial_ref: { type: string }
                 firmware_version: { type: string }
                 parameters: { type: object, description: 'Values are checked against the selected device-type parameter definitions.' }
-      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/Error' }, '409': { $ref: '#/components/responses/Error' } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '409': { $ref: '#/components/responses/Error' }, '413': { $ref: '#/components/responses/PayloadTooLarge' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
   /connector/v1/{tenant}/onboarding/sessions/{session}:
     get:
       operationId: getOnboardingSession
       parameters: [{ $ref: '#/components/parameters/Tenant' }, { name: session, in: path, required: true, schema: { type: string } }]
-      responses: { '200': { $ref: '#/components/responses/Data' }, '404': { $ref: '#/components/responses/Error' } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '404': { $ref: '#/components/responses/Error' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
   /connector/v1/{tenant}/onboarding/sessions/{session}/self-check:
     post:
       operationId: runOnboardingSelfCheck
@@ -297,13 +302,13 @@ paths:
               properties:
                 mode: { enum: [online, offline], default: online }
                 fault: { enum: [NONE, PROFILE_READABLE, LOCAL_SAFETY, TIME_SYNC], default: NONE }
-      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/Error' } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '413': { $ref: '#/components/responses/PayloadTooLarge' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
   /connector/v1/{tenant}/onboarding/sessions/{session}/connectivity:
     post:
       operationId: verifyOnboardingConnectivity
       description: Connects only the simulated adapter and records measured processing time. No live device is contacted.
       parameters: [{ $ref: '#/components/parameters/Tenant' }, { name: session, in: path, required: true, schema: { type: string } }]
-      responses: { '200': { $ref: '#/components/responses/Data' }, '409': { $ref: '#/components/responses/Error' } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '409': { $ref: '#/components/responses/Error' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
   /connector/v1/{tenant}/onboarding/sessions/{session}/scenario-check:
     post:
       operationId: runOnboardingScenarioCheck
@@ -319,360 +324,360 @@ paths:
               properties:
                 scene: { enum: [S1, S2, S3, S4] }
                 role: { enum: [AERIAL, GROUND, CARRIER, GUIDE, COMMANDER, PERFORMER, OBSERVER] }
-      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/Error' }, '409': { $ref: '#/components/responses/Error' } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '409': { $ref: '#/components/responses/Error' }, '413': { $ref: '#/components/responses/PayloadTooLarge' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
   /connector/v1/{tenant}/scenarios/{scene}/run:
     post:
       operationId: runScenario
       parameters: [{ $ref: '#/components/parameters/Tenant' }, { name: scene, in: path, required: true, schema: { enum: [S1, S2, S3, S4] } }]
-      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/Error' } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
   /connector/v1/{tenant}/authorizations:
     get:
       operationId: listAuthorizations
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
-      responses: { '200': { $ref: '#/components/responses/Data' } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
     post:
       operationId: issueSimulatedAuthorization
       description: Issues only a simulated policy grant, never formal certification or live-device authorization.
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       requestBody: { $ref: '#/components/requestBodies/AuthorizationIssue' }
-      responses: { '200': { $ref: '#/components/responses/Data' }, '409': { $ref: '#/components/responses/Error' } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '409': { $ref: '#/components/responses/Error' }, '413': { $ref: '#/components/responses/PayloadTooLarge' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
   /connector/v1/{tenant}/authorizations/{authorization}:
     get:
       operationId: getAuthorization
       parameters: [{ $ref: '#/components/parameters/Tenant' }, { name: authorization, in: path, required: true, schema: { type: string } }]
-      responses: { '200': { $ref: '#/components/responses/Data' }, '404': { $ref: '#/components/responses/Error' } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '404': { $ref: '#/components/responses/Error' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
   /connector/v1/{tenant}/authorizations/{authorization}/verify:
     post:
       operationId: verifyAuthorization
       description: Offline checks fail closed for expiry, clock error, stale revocation observations, changed Profiles and replay.
       parameters: [{ $ref: '#/components/parameters/Tenant' }, { name: authorization, in: path, required: true, schema: { type: string } }]
       requestBody: { $ref: '#/components/requestBodies/AuthorizationVerify' }
-      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/Error' } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '413': { $ref: '#/components/responses/PayloadTooLarge' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
   /connector/v1/{tenant}/authorizations/{authorization}/revoke:
     post:
       operationId: revokeAuthorization
       parameters: [{ $ref: '#/components/parameters/Tenant' }, { name: authorization, in: path, required: true, schema: { type: string } }]
       requestBody: { $ref: '#/components/requestBodies/JsonObject' }
-      responses: { '200': { $ref: '#/components/responses/Data' }, '404': { $ref: '#/components/responses/Error' } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '404': { $ref: '#/components/responses/Error' }, '413': { $ref: '#/components/responses/PayloadTooLarge' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
   /connector/v1/{tenant}/coordination-domains:
     get:
       operationId: listCoordinationDomains
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
-      responses: { '200': { $ref: '#/components/responses/Data' } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
     post:
       operationId: createCoordinationDomain
       description: Requires 2–16 members with independent device, role, operator and simulated authorization bindings.
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       requestBody: { $ref: '#/components/requestBodies/JsonObject' }
-      responses: { '200': { $ref: '#/components/responses/Data' }, '409': { $ref: '#/components/responses/Error' } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '409': { $ref: '#/components/responses/Error' }, '413': { $ref: '#/components/responses/PayloadTooLarge' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
   /connector/v1/{tenant}/coordination-domains/{domain}/execute:
     post:
       operationId: executeCoordinationDomain
       description: Returns SIMULATED_ACCEPTED only after every member passes; rejected decisions never imply partial physical execution.
       parameters: [{ $ref: '#/components/parameters/Tenant' }, { name: domain, in: path, required: true, schema: { type: string } }]
       requestBody: { $ref: '#/components/requestBodies/JsonObject' }
-      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/Error' } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '413': { $ref: '#/components/responses/PayloadTooLarge' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
   /connector/v1/{tenant}/northbound/tasks:
     post:
       operationId: planNorthboundTask
       description: Creates a capability plan only; authorization_required=true and execution_granted=false.
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       requestBody: { $ref: '#/components/requestBodies/JsonObject' }
-      responses: { '200': { $ref: '#/components/responses/Data' } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '413': { $ref: '#/components/responses/PayloadTooLarge' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
   /connector/v1/{tenant}/model-adapters:
     get:
       operationId: listModelAdapters
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
-      responses: { '200': { $ref: '#/components/responses/Data' } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
     post:
       operationId: registerModelAdapter
       description: Registers a REVIEW_REQUIRED candidate; connection and dispatch remain disabled.
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       requestBody: { $ref: '#/components/requestBodies/JsonObject' }
-      responses: { '200': { $ref: '#/components/responses/Data' }, '409': { $ref: '#/components/responses/Error' } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '409': { $ref: '#/components/responses/Error' }, '413': { $ref: '#/components/responses/PayloadTooLarge' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
   /connector/v1/{tenant}/risk/catalog:
     get:
       operationId: getRiskCatalog
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
-      responses: { '200': { $ref: '#/components/responses/Data' } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
   /connector/v1/{tenant}/risk/events:
     get:
       operationId: listRiskEvents
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
-      responses: { '200': { $ref: '#/components/responses/Data' } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
     post:
       operationId: createRiskEvent
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       requestBody: { $ref: '#/components/requestBodies/RiskEvent' }
-      responses: { '200': { $ref: '#/components/responses/Data' }, '404': { $ref: '#/components/responses/Error' } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '404': { $ref: '#/components/responses/Error' }, '413': { $ref: '#/components/responses/PayloadTooLarge' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
   /connector/v1/{tenant}/risk/events/{event}/assess:
     post:
       operationId: assessRiskEvent
       description: Uses a versioned demonstration prioritization rule, not an actuarial model or device-control output.
       parameters: [{ $ref: '#/components/parameters/Tenant' }, { name: event, in: path, required: true, schema: { type: string } }]
       requestBody: { $ref: '#/components/requestBodies/JsonObject' }
-      responses: { '200': { $ref: '#/components/responses/Data' }, '404': { $ref: '#/components/responses/Error' } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '404': { $ref: '#/components/responses/Error' }, '413': { $ref: '#/components/responses/PayloadTooLarge' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
   /connector/v1/{tenant}/risk/mitigations:
     get:
       operationId: listMitigations
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
-      responses: { '200': { $ref: '#/components/responses/Data' } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
     post:
       operationId: createMitigation
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       requestBody: { $ref: '#/components/requestBodies/JsonObject' }
-      responses: { '200': { $ref: '#/components/responses/Data' }, '409': { $ref: '#/components/responses/Error' } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '409': { $ref: '#/components/responses/Error' }, '413': { $ref: '#/components/responses/PayloadTooLarge' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
   /connector/v1/{tenant}/risk/mitigations/{mitigation}/complete:
     post:
       operationId: completeMitigation
       parameters: [{ $ref: '#/components/parameters/Tenant' }, { name: mitigation, in: path, required: true, schema: { type: string } }]
       requestBody: { $ref: '#/components/requestBodies/JsonObject' }
-      responses: { '200': { $ref: '#/components/responses/Data' }, '404': { $ref: '#/components/responses/Error' } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '404': { $ref: '#/components/responses/Error' }, '413': { $ref: '#/components/responses/PayloadTooLarge' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
   /connector/v1/{tenant}/insurance/providers:
     get:
       operationId: listInsuranceProviders
       description: Returns the explicitly simulated provider only.
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
-      responses: { '200': { $ref: '#/components/responses/Data' } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
   /connector/v1/{tenant}/insurance/policies:
     get:
       operationId: listPolicies
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
-      responses: { '200': { $ref: '#/components/responses/Data' } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
     post:
       operationId: createPolicy
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       requestBody: { $ref: '#/components/requestBodies/Policy' }
-      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/Error' } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '413': { $ref: '#/components/responses/PayloadTooLarge' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
   /connector/v1/{tenant}/insurance/coverage/check:
     post:
       operationId: checkCoverage
       description: Prechecks eligibility for human review; does not determine insurance coverage or liability.
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       requestBody: { $ref: '#/components/requestBodies/JsonObject' }
-      responses: { '200': { $ref: '#/components/responses/Data' }, '404': { $ref: '#/components/responses/Error' } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '404': { $ref: '#/components/responses/Error' }, '413': { $ref: '#/components/responses/PayloadTooLarge' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
   /connector/v1/{tenant}/insurance/claims:
     get:
       operationId: listClaims
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
-      responses: { '200': { $ref: '#/components/responses/Data' } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
     post:
       operationId: createClaim
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       requestBody: { $ref: '#/components/requestBodies/Claim' }
-      responses: { '200': { $ref: '#/components/responses/Data' }, '409': { $ref: '#/components/responses/Error' } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '409': { $ref: '#/components/responses/Error' }, '413': { $ref: '#/components/responses/PayloadTooLarge' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
   /connector/v1/{tenant}/insurance/claims/{claim}/submit:
     post:
       operationId: submitClaim
       description: Produces only a simulated receipt and PENDING_INSURER_REVIEW; no live insurer decision is made.
       parameters: [{ $ref: '#/components/parameters/Tenant' }, { name: claim, in: path, required: true, schema: { type: string } }]
       requestBody: { $ref: '#/components/requestBodies/JsonObject' }
-      responses: { '200': { $ref: '#/components/responses/Data' }, '409': { $ref: '#/components/responses/Error' } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '409': { $ref: '#/components/responses/Error' }, '413': { $ref: '#/components/responses/PayloadTooLarge' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
   /connector/v1/{tenant}/insurance/platform/bootstrap:
     get:
       operationId: getInsurancePlatformBootstrap
       description: Aggregates the simulation catalog, counts, all platform collections, existing simulated policies and providers in one request. No live insurer is connected.
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
-      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/Error' }, '429': { $ref: '#/components/responses/Error' } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
   /connector/v1/{tenant}/insurance/platform/catalog:
     get:
       operationId: getInsurancePlatformCatalog
       description: Returns organization roles, asset classes, component types, import resources and explicit simulation and automation boundaries.
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
-      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/Error' }, '429': { $ref: '#/components/responses/Error' } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
   /connector/v1/{tenant}/insurance/platform/overview:
     get:
       operationId: getInsurancePlatformOverview
       description: Returns tenant-scoped counts and database projection status. Counts are operational observations, not actuarial or certification results.
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
-      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/Error' }, '429': { $ref: '#/components/responses/Error' } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
   /connector/v1/{tenant}/insurance/platform/organizations:
     get:
       operationId: listInsuranceOrganizations
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
-      responses: { '200': { $ref: '#/components/responses/Data' }, '429': { $ref: '#/components/responses/Error' } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
     post:
       operationId: registerInsuranceOrganization
       description: Records a declared organization. A registration reference or VERIFIED credential is not a license verification by OUSIF.
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       requestBody: { required: true, content: { application/json: { schema: { $ref: 'schemas/insurance-platform.schema.json#/$defs/OrganizationInput' } } } }
-      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/Error' }, '409': { $ref: '#/components/responses/Error' }, '429': { $ref: '#/components/responses/Error' } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '409': { $ref: '#/components/responses/Error' }, '413': { $ref: '#/components/responses/PayloadTooLarge' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
   /connector/v1/{tenant}/insurance/platform/models:
     get:
       operationId: listInsuranceModels
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
-      responses: { '200': { $ref: '#/components/responses/Data' }, '429': { $ref: '#/components/responses/Error' } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
     post:
       operationId: registerInsuranceModel
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       requestBody: { required: true, content: { application/json: { schema: { $ref: 'schemas/insurance-platform.schema.json#/$defs/ModelInput' } } } }
-      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/Error' }, '404': { $ref: '#/components/responses/Error' }, '409': { $ref: '#/components/responses/Error' }, '429': { $ref: '#/components/responses/Error' } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '404': { $ref: '#/components/responses/Error' }, '409': { $ref: '#/components/responses/Error' }, '413': { $ref: '#/components/responses/PayloadTooLarge' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
   /connector/v1/{tenant}/insurance/platform/assets:
     get:
       operationId: listInsuranceAssets
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
-      responses: { '200': { $ref: '#/components/responses/Data' }, '429': { $ref: '#/components/responses/Error' } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
     post:
       operationId: registerInsuranceAsset
       description: Links a declared asset to an existing model and, optionally, a registered simulated connector device. Regulatory identifiers remain separate from internal identifiers.
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       requestBody: { required: true, content: { application/json: { schema: { $ref: 'schemas/insurance-platform.schema.json#/$defs/AssetInput' } } } }
-      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/Error' }, '404': { $ref: '#/components/responses/Error' }, '409': { $ref: '#/components/responses/Error' }, '429': { $ref: '#/components/responses/Error' } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '404': { $ref: '#/components/responses/Error' }, '409': { $ref: '#/components/responses/Error' }, '413': { $ref: '#/components/responses/PayloadTooLarge' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
   /connector/v1/{tenant}/insurance/platform/assets/{asset}/dossier:
     get:
       operationId: getInsuranceAssetDossier
       description: Exports one simulated asset dossier with model, owner, components, runtime, inspections, maintenance, service plans, policies and risk events.
       parameters: [{ $ref: '#/components/parameters/Tenant' }, { name: asset, in: path, required: true, schema: { type: string } }]
-      responses: { '200': { $ref: '#/components/responses/Data' }, '404': { $ref: '#/components/responses/Error' }, '429': { $ref: '#/components/responses/Error' } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '404': { $ref: '#/components/responses/Error' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
   /connector/v1/{tenant}/insurance/platform/components:
     get:
       operationId: listInsuranceComponentModels
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
-      responses: { '200': { $ref: '#/components/responses/Data' }, '429': { $ref: '#/components/responses/Error' } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
     post:
       operationId: registerInsuranceComponentModel
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       requestBody: { required: true, content: { application/json: { schema: { $ref: 'schemas/insurance-platform.schema.json#/$defs/ComponentModelInput' } } } }
-      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/Error' }, '404': { $ref: '#/components/responses/Error' }, '409': { $ref: '#/components/responses/Error' }, '429': { $ref: '#/components/responses/Error' } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '404': { $ref: '#/components/responses/Error' }, '409': { $ref: '#/components/responses/Error' }, '413': { $ref: '#/components/responses/PayloadTooLarge' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
   /connector/v1/{tenant}/insurance/platform/component-instances:
     get:
       operationId: listInsuranceComponentInstances
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
-      responses: { '200': { $ref: '#/components/responses/Data' }, '429': { $ref: '#/components/responses/Error' } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
     post:
       operationId: registerInsuranceComponentInstance
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       requestBody: { required: true, content: { application/json: { schema: { $ref: 'schemas/insurance-platform.schema.json#/$defs/ComponentInstanceInput' } } } }
-      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/Error' }, '404': { $ref: '#/components/responses/Error' }, '409': { $ref: '#/components/responses/Error' }, '429': { $ref: '#/components/responses/Error' } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '404': { $ref: '#/components/responses/Error' }, '409': { $ref: '#/components/responses/Error' }, '413': { $ref: '#/components/responses/PayloadTooLarge' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
   /connector/v1/{tenant}/insurance/platform/component-actions:
     post:
       operationId: recordInsuranceComponentAction
       description: Records installation, removal, replacement, calibration or inspection with asset, component instance, operator, work order and evidence references.
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       requestBody: { required: true, content: { application/json: { schema: { $ref: 'schemas/insurance-platform.schema.json#/$defs/ComponentActionInput' } } } }
-      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/Error' }, '404': { $ref: '#/components/responses/Error' }, '429': { $ref: '#/components/responses/Error' } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '404': { $ref: '#/components/responses/Error' }, '413': { $ref: '#/components/responses/PayloadTooLarge' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
   /connector/v1/{tenant}/insurance/platform/installations:
     get:
       operationId: listInsuranceComponentActions
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
-      responses: { '200': { $ref: '#/components/responses/Data' }, '429': { $ref: '#/components/responses/Error' } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
   /connector/v1/{tenant}/insurance/platform/operators:
     get:
       operationId: listInsuranceOperators
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
-      responses: { '200': { $ref: '#/components/responses/Data' }, '429': { $ref: '#/components/responses/Error' } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
     post:
       operationId: registerInsuranceOperator
       description: Creates a pseudonymous operator record with purpose, privacy notice and retention deadline; it does not collect identity-card or financial-account data.
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       requestBody: { required: true, content: { application/json: { schema: { $ref: 'schemas/insurance-platform.schema.json#/$defs/OperatorInput' } } } }
-      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/Error' }, '404': { $ref: '#/components/responses/Error' }, '409': { $ref: '#/components/responses/Error' }, '429': { $ref: '#/components/responses/Error' } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '404': { $ref: '#/components/responses/Error' }, '409': { $ref: '#/components/responses/Error' }, '413': { $ref: '#/components/responses/PayloadTooLarge' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
   /connector/v1/{tenant}/insurance/platform/credentials:
     get:
       operationId: listInsuranceCredentials
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
-      responses: { '200': { $ref: '#/components/responses/Data' }, '429': { $ref: '#/components/responses/Error' } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
     post:
       operationId: registerInsuranceCredential
       description: Records a credential reference, issuer, validity and declared scope. Scope and issuer capability must be verified independently.
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       requestBody: { required: true, content: { application/json: { schema: { $ref: 'schemas/insurance-platform.schema.json#/$defs/CredentialInput' } } } }
-      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/Error' }, '404': { $ref: '#/components/responses/Error' }, '409': { $ref: '#/components/responses/Error' }, '429': { $ref: '#/components/responses/Error' } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '404': { $ref: '#/components/responses/Error' }, '409': { $ref: '#/components/responses/Error' }, '413': { $ref: '#/components/responses/PayloadTooLarge' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
   /connector/v1/{tenant}/insurance/platform/observations:
     get:
       operationId: listInsuranceObservations
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
-      responses: { '200': { $ref: '#/components/responses/Data' }, '429': { $ref: '#/components/responses/Error' } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
     post:
       operationId: recordInsuranceObservation
       description: Records a simulated runtime observation linked to an asset and pseudonymous operator. It does not execute device control.
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       requestBody: { required: true, content: { application/json: { schema: { $ref: 'schemas/insurance-platform.schema.json#/$defs/ObservationInput' } } } }
-      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/Error' }, '404': { $ref: '#/components/responses/Error' }, '429': { $ref: '#/components/responses/Error' } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '404': { $ref: '#/components/responses/Error' }, '413': { $ref: '#/components/responses/PayloadTooLarge' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
   /connector/v1/{tenant}/insurance/platform/inspections:
     get:
       operationId: listInsuranceInspections
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
-      responses: { '200': { $ref: '#/components/responses/Data' }, '429': { $ref: '#/components/responses/Error' } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
     post:
       operationId: recordInsuranceInspection
       description: Stores a simulated inspection-report reference. DECLARED or VERIFIED in this draft never replaces regulator, certification-body or laboratory verification.
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       requestBody: { required: true, content: { application/json: { schema: { $ref: 'schemas/insurance-platform.schema.json#/$defs/InspectionInput' } } } }
-      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/Error' }, '404': { $ref: '#/components/responses/Error' }, '429': { $ref: '#/components/responses/Error' } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '404': { $ref: '#/components/responses/Error' }, '413': { $ref: '#/components/responses/PayloadTooLarge' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
   /connector/v1/{tenant}/insurance/platform/inspections/{inspection}/risk-link:
     post:
       operationId: linkInsuranceInspectionRisk
       description: For a non-PASS inspection linked to a connector device, creates or returns the existing simulated risk event, demonstration assessment and mitigation. No coverage decision or device control follows automatically.
       parameters: [{ $ref: '#/components/parameters/Tenant' }, { name: inspection, in: path, required: true, schema: { type: string } }]
       requestBody: { required: true, content: { application/json: { schema: { $ref: 'schemas/insurance-platform.schema.json#/$defs/InspectionRiskLinkInput' } } } }
-      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/Error' }, '404': { $ref: '#/components/responses/Error' }, '409': { $ref: '#/components/responses/Error' }, '429': { $ref: '#/components/responses/Error' } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '404': { $ref: '#/components/responses/Error' }, '409': { $ref: '#/components/responses/Error' }, '413': { $ref: '#/components/responses/PayloadTooLarge' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
   /connector/v1/{tenant}/insurance/platform/maintenance:
     get:
       operationId: listInsuranceMaintenance
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
-      responses: { '200': { $ref: '#/components/responses/Data' }, '429': { $ref: '#/components/responses/Error' } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
     post:
       operationId: createInsuranceMaintenance
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       requestBody: { required: true, content: { application/json: { schema: { $ref: 'schemas/insurance-platform.schema.json#/$defs/MaintenanceInput' } } } }
-      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/Error' }, '404': { $ref: '#/components/responses/Error' }, '409': { $ref: '#/components/responses/Error' }, '429': { $ref: '#/components/responses/Error' } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '404': { $ref: '#/components/responses/Error' }, '409': { $ref: '#/components/responses/Error' }, '413': { $ref: '#/components/responses/PayloadTooLarge' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
   /connector/v1/{tenant}/insurance/platform/maintenance/{workorder}/complete:
     post:
       operationId: completeInsuranceMaintenance
       description: Completes a simulated work order with the actual completer, completion evidence, calibration and residual-disposition state.
       parameters: [{ $ref: '#/components/parameters/Tenant' }, { name: workorder, in: path, required: true, schema: { type: string } }]
       requestBody: { required: true, content: { application/json: { schema: { $ref: 'schemas/insurance-platform.schema.json#/$defs/MaintenanceCompletionInput' } } } }
-      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/Error' }, '404': { $ref: '#/components/responses/Error' }, '409': { $ref: '#/components/responses/Error' }, '429': { $ref: '#/components/responses/Error' } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '404': { $ref: '#/components/responses/Error' }, '409': { $ref: '#/components/responses/Error' }, '413': { $ref: '#/components/responses/PayloadTooLarge' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
   /connector/v1/{tenant}/insurance/platform/service-plans:
     get:
       operationId: listInsuranceServicePlans
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
-      responses: { '200': { $ref: '#/components/responses/Data' }, '429': { $ref: '#/components/responses/Error' } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
     post:
       operationId: registerInsuranceServicePlan
       description: Separately models warranty, extended warranty, service contract, maintenance package and insurance-policy plan types; one does not imply another.
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       requestBody: { required: true, content: { application/json: { schema: { $ref: 'schemas/insurance-platform.schema.json#/$defs/ServicePlanInput' } } } }
-      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/Error' }, '404': { $ref: '#/components/responses/Error' }, '409': { $ref: '#/components/responses/Error' }, '429': { $ref: '#/components/responses/Error' } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '404': { $ref: '#/components/responses/Error' }, '409': { $ref: '#/components/responses/Error' }, '413': { $ref: '#/components/responses/PayloadTooLarge' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
   /connector/v1/{tenant}/insurance/platform/products:
     get:
       operationId: listInsuranceProducts
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
-      responses: { '200': { $ref: '#/components/responses/Data' }, '429': { $ref: '#/components/responses/Error' } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
     post:
       operationId: registerInsuranceProduct
       description: Registers a simulated product and terms version with regulatory_filing_state=NOT_VERIFIED, automatic_pricing=false and automatic_underwriting=false.
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       requestBody: { required: true, content: { application/json: { schema: { $ref: 'schemas/insurance-platform.schema.json#/$defs/InsuranceProductInput' } } } }
-      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/Error' }, '404': { $ref: '#/components/responses/Error' }, '409': { $ref: '#/components/responses/Error' }, '429': { $ref: '#/components/responses/Error' } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '404': { $ref: '#/components/responses/Error' }, '409': { $ref: '#/components/responses/Error' }, '413': { $ref: '#/components/responses/PayloadTooLarge' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
   /connector/v1/{tenant}/insurance/platform/partner-links:
     get:
       operationId: listInsurancePartnerLinks
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
-      responses: { '200': { $ref: '#/components/responses/Data' }, '429': { $ref: '#/components/responses/Error' } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
     post:
       operationId: registerInsurancePartnerLink
       description: Records a declared or independently verified relationship. PUBLIC_APPROVED requires separate authorization; PRIVATE is the default.
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       requestBody: { required: true, content: { application/json: { schema: { $ref: 'schemas/insurance-platform.schema.json#/$defs/PartnerLinkInput' } } } }
-      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/Error' }, '404': { $ref: '#/components/responses/Error' }, '409': { $ref: '#/components/responses/Error' }, '429': { $ref: '#/components/responses/Error' } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '404': { $ref: '#/components/responses/Error' }, '409': { $ref: '#/components/responses/Error' }, '413': { $ref: '#/components/responses/PayloadTooLarge' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
   /connector/v1/{tenant}/insurance/platform/imports:
     get:
       operationId: listInsuranceImportBatches
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
-      responses: { '200': { $ref: '#/components/responses/Data' }, '429': { $ref: '#/components/responses/Error' } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
     post:
       operationId: importInsuranceRecords
       description: Validates or imports 1–500 records. dry_run defaults to true. Formal writes may be COMPLETED, PARTIAL or FAILED; row errors are returned explicitly.
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       requestBody: { required: true, content: { application/json: { schema: { $ref: 'schemas/insurance-platform.schema.json#/$defs/ImportInput' } } } }
-      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/Error' }, '429': { $ref: '#/components/responses/Error' } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '413': { $ref: '#/components/responses/PayloadTooLarge' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
   /connector/v1/{tenant}/insurance/platform/interventions:
     get:
       operationId: listInsuranceInterventions
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
-      responses: { '200': { $ref: '#/components/responses/Data' }, '429': { $ref: '#/components/responses/Error' } }
+      responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
 components:
   requestBodies:
     JsonObject:
@@ -815,4 +820,17 @@ components:
     Error:
       description: Error response
       content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
-security: []
+    BadRequest:
+      description: The tenant, a path parameter, the JSON body or an input field is invalid, for example INVALID_TENANT or INVALID_JSON.
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    Unauthorized:
+      description: X-API-Key is missing or wrong (UNAUTHORIZED). Returned only when the deployment configures an API key.
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    PayloadTooLarge:
+      description: Implementations accept request bodies up to 1 MiB (1,048,576 bytes) and reject larger bodies with BODY_TOO_LARGE.
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    TooManyRequests:
+      description: The client exceeded the rate limit (RATE_LIMITED). Retry-After gives the number of seconds to wait.
+      headers: { Retry-After: { schema: { type: integer, minimum: 0 } } }
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+security: [{}, { ApiKey: [] }]
