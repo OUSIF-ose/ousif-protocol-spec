@@ -64,7 +64,7 @@ npm test
 
 ## 版本与发布
 
-规范以 Git tag 发布，tag 名为 `v` 加版本号，例如 `v0.9.0`。版本号须与 `openapi.yaml` 的 `info.version` 和 `package.json` 一致，由 `npm test` 检查；`asyncapi.yaml` 描述的 MQTT 传输配置另有自己的版本号（当前为 `1.0.0-draft`），随规范 tag 一起发布。已发布的 tag 不再改动，规范有任何变化都发布新版本。打 tag 后，`release.yml` 重新运行全部检查，通过后创建 GitHub Release，附上 `openapi.yaml` 和 `asyncapi.yaml`；各版本说明见 `releases/` 目录。实现和一致性测试按固定 tag 引用规范，不跟随 `main`。
+规范以 Git tag 发布，tag 名为 `v` 加版本号，例如 `v0.9.0`。版本号须与 `openapi.yaml` 的 `info.version` 和 `package.json` 一致，由 `npm test` 检查；`asyncapi.yaml` 描述的 MQTT 传输配置另有自己的版本号（当前为 `1.0.0-draft`），随规范 tag 一起发布。已发布的 tag 不再改动，规范有任何变化都发布新版本。发布时由 Owner 在 Actions 页对 `main` 运行 `Release` 工作流（或推送 tag）：`release.yml` 重新运行全部检查，通过后才创建 `v` 加版本号的 tag 和 GitHub Release，并附上 `openapi.yaml` 和 `asyncapi.yaml`；各版本说明见 `releases/` 目录。实现和一致性测试按固定 tag 引用规范，不跟随 `main`。
 
 ## 参与修订
 
