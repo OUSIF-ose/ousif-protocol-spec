@@ -1,0 +1,37 @@
+name: Release
+
+# Runs when a version tag is pushed. The release is created only if every check passes.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: Check and publish the specification
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: The tag must match the specification version and have release notes
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then echo "Tag $GITHUB_REF_NAME does not match package.json $version"; exit 1; fi
+          test -f "releases/$GITHUB_REF_NAME.md" || { echo "Missing releases/$GITHUB_REF_NAME.md"; exit 1; }
+      - run: npm ci
+      - run: npm test
+      - name: Create the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          prerelease=""
+          case "$GITHUB_REF_NAME" in *-*) prerelease="--prerelease" ;; esac
+          gh release create "$GITHUB_REF_NAME" --verify-tag $prerelease \
+            --title "ousif-protocol-spec $GITHUB_REF_NAME" --notes-file "releases/$GITHUB_REF_NAME.md" \
+            openapi.yaml asyncapi.yaml
