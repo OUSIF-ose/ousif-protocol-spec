@@ -21,10 +21,11 @@
 |---|---|
 | `ousif/v1/ousif_v1.proto` | 统一信封、设备、能力、遥测、命令、结果与租约的 Protobuf 语义基线 |
 | `schemas/envelope.schema.json` | JSON 消息的 Draft 2020-12 校验定义 |
-| `schemas/device-profile.schema.json` | CR-014 通用设备 Profile 的身份、能力、性能、接口、协同、安全和自检输入结构 |
-| `examples/device-profile.ugv.json` | 可下载、可校验的完整 UGV Device Profile 示例 |
-| `scripts/check-device-profile.mjs` | 使用 Ajv 执行 Draft 2020-12 正向样例与三类负向检查 |
-| `openapi.yaml` | 北向 REST API：65 个路径、89 个操作，含 D1／X2、授权、风险及 37 个保险平台操作；每个操作都声明通用错误响应 |
+| `schemas/device-profile.schema.json` | CR-014 通用设备 Profile：身份、能力、性能、接口、协同、安全；区分模拟设备与只读测试的真实设备 |
+| `examples/device-profile.ugv.json` | 模拟设备的完整 Profile 示例（无人车） |
+| `examples/device-profile.agibot-d1-ultra.json`、`examples/device-profile.agibot-x2-ultra.json` | 真实设备只读测试的完整 Profile 示例（智元 D1 Ultra、灵犀 X2 Ultra） |
+| `scripts/check-device-profile.mjs` | 校验 3 份完整示例与 11 个负向用例；也可以校验你自己的文件 |
+| `openapi.yaml` | 北向 REST API：65 个路径、89 个操作，含 D1／X2、授权、风险及 37 个保险平台操作；每个操作都有标签、中英文摘要和通用错误响应 |
 | `schemas/insurance-platform.schema.json` | 机构、整机、零部件、操作者、运行、检测、维保、服务、产品、合作和导入的请求 Schema |
 | `scripts/check-insurance-platform.mjs` | OpenAPI 语法、Draft 2020-12 请求模型、路径与操作总数及 37 个保险操作 |
 | `scripts/check-responses.mjs` | 每个操作的通用错误响应（400、401、413、429）和 MQTT 传输配置版本 |
@@ -37,6 +38,29 @@
 | `examples/cr012/messages.json` | 5 份带注册档案的完整正向报文 |
 | `examples/cr012/cases.json` | 5 个正向＋18 个负向迁移场景 |
 | `scripts/check-cr012.mjs` | 映射、Schema 链接、样例、场景和安全不变量检查 |
+
+## 设备 Profile：模拟设备与真实设备
+
+一份 Profile 描述一台设备。`security.trust_state` 决定适用哪一组规则：
+
+| 字段 | 模拟设备 | 只读测试的真实设备 |
+| --- | --- | --- |
+| `profile_version` | `1.0.0-draft` 或 `1.1.0` | `1.1.0` |
+| `security.trust_state` | `SIMULATED_UNTRUSTED` | `TEST_UNTRUSTED` |
+| `security.profile_signature` | `UNSIGNED_SIMULATION` | `UNSIGNED_TEST` |
+| `security.identity_mode` | `SIMULATED` 或 `MTLS_*` | `API_KEY` 或 `MTLS_*` |
+| `capabilities.actions` | 标准动作 | 只能写 `["status.query"]` |
+| `interfaces.endpoint` | `sim://…` | 设备在边缘主机上看到的地址 |
+| `integration` | 不写 | 必填 `stage`、`vendor_sdk`、`onsite_stop` |
+
+提交前先校验：
+
+```bash
+npm ci
+npm run check:device-profile -- 你的文件.json
+```
+
+真实设备目前只有只读接入：连接器接收状态，不发送任何指令，软件停止也不发送。怎么接线、装 SDK、上报状态，见 `ousif-docs` 的 [设备接入手册](https://github.com/OUSIF-ose/ousif-docs/tree/main/devices)。
 
 ## 本草案修正的冲突
 
@@ -51,7 +75,7 @@
 
 ## 当前校验
 
-当前契约已通过 Protobuf 解析，以及 OpenAPI／AsyncAPI／JSON Schema 的语法解析。CR-014 新增 `scripts/check-device-profile.mjs`，使用 Ajv 对完整 Device Profile 示例执行 Draft 2020-12 校验，并验证缺少本地安全项、未知动作和启用凭据字段均被拒绝。`scripts/check-insurance-platform.mjs` 使用 YAML、Ajv 和 ajv-formats 校验保险请求 Schema，核对 65 个路径、89 个操作和 37 个保险平台操作，并覆盖无效角色、空／超量导入和非法电量负向用例。`scripts/check-responses.mjs` 核对通用错误响应：每个操作都声明 429，除 `health` 外的 88 个操作声明 400 和 401，47 个带请求体的操作声明 413；API 密钥在根级为可选鉴权。本仓库只校验规范自身，不读取任何实现的源码；实现与规范是否一致，由实现方按固定的规范版本自检。后续仍应加入跨语言编译、更多样例、正文生成比对和实机行为测试，不以“能解析”替代语义评审。
+当前契约已通过 Protobuf 解析，以及 OpenAPI／AsyncAPI／JSON Schema 的语法解析。CR-014 新增 `scripts/check-device-profile.mjs`，使用 Ajv 按 Draft 2020-12 校验 3 份完整 Device Profile 示例，并验证 11 种错误写法均被拒绝，包括缺少本地安全项、启用凭据字段，以及真实设备声明运动动作或没有写现场停止方法。`scripts/check-insurance-platform.mjs` 使用 YAML、Ajv 和 ajv-formats 校验保险请求 Schema，核对 65 个路径、89 个操作和 37 个保险平台操作，并覆盖无效角色、空／超量导入和非法电量负向用例。`scripts/check-responses.mjs` 核对通用错误响应：每个操作都声明 429，除 `health` 外的 88 个操作声明 400 和 401，47 个带请求体的操作声明 413；API 密钥在根级为可选鉴权。本仓库只校验规范自身，不读取任何实现的源码；实现与规范是否一致，由实现方按固定的规范版本自检。后续仍应加入跨语言编译、更多样例、正文生成比对和实机行为测试，不以“能解析”替代语义评审。
 
 中英文版本通过 `scripts/check-bilingual.mjs` 检查双向链接、共享标识符、数据级别、蓝本目标 Topic、历史 Topic、证据语义和必要章节。`scripts/check-cr012.mjs` 另外检查映射 Schema 链接、5 份完整报文、23 个正负向场景、字段保留和禁止发布规则；完整中英文 CR 见 `ousif-docs/CR-012_TOPIC_MIGRATION.md`。
 

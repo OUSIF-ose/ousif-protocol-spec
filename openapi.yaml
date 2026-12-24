@@ -1,14 +1,37 @@
 openapi: 3.1.0
 info:
   title: OUSIF Connector Northbound API
-  version: 0.9.1
+  version: 0.10.0
   description: Reference API for simulated interconnection, control transactions, authorization, risk reduction, asset/component databases, maintenance and insurance collaboration. No live-device compatibility, regulatory filing, coverage decision or live insurer connection is implied.
 servers:
   - url: /
+tags:
+  - name: System
+    description: 版本、健康与审计 / Version, health and audit
+  - name: Devices
+    description: 设备登记、遥测与适配器 / Device registration, telemetry and adapters
+  - name: Tasks
+    description: 指令事务与控制租约 / Command transactions and control leases
+  - name: Teleoperation
+    description: D1 模拟远遥 / Simulated D1 teleoperation
+  - name: Onboarding
+    description: 设备接入向导 / Device onboarding
+  - name: Scenarios
+    description: 演示场景 / Demonstration scenarios
+  - name: Authorization
+    description: 授权、协同与北向匹配 / Authorization, coordination and northbound matching
+  - name: Risk
+    description: 风险减量 / Risk reduction
+  - name: Insurance
+    description: 保险协作 / Insurance collaboration
+  - name: Insurance platform
+    description: 保险中台台账 / Insurance platform records
 paths:
   /healthz:
     get:
       operationId: health
+      tags: [System]
+      summary: 健康检查 / Health check
       security: []
       responses:
         '200': { description: Service health, content: { application/json: { schema: { type: object } } } }
@@ -16,15 +39,26 @@ paths:
   /connector/v1/{tenant}/system:
     get:
       operationId: getSystem
+      tags: [System]
+      summary: 版本与运行指标 / Version and runtime metrics
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
   /connector/v1/{tenant}/devices:
     get:
       operationId: listDevices
+      tags: [Devices]
+      summary: 设备列表 / List devices
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
     post:
       operationId: registerDevice
+      tags: [Devices]
+      summary: 登记设备 / Register a device
+      description: >-
+        Registers a simulated device, or a physical test device for read-only access. simulation=false is accepted only by a
+        deployment that enables live devices; any other deployment answers 403 LIVE_DEVICE_DISABLED. A registration never turns
+        a simulated device into a physical one or back (409 DEVICE_MODE_CONFLICT). A physical test device always starts at the
+        gate state TECH_IDENTIFIED, whatever the request says.
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       requestBody:
         required: true
@@ -38,12 +72,21 @@ paths:
                 name: { type: string }
                 profile_id: { type: string }
                 adapter_id: { type: string }
-                simulation: { const: true }
+                simulation: { type: boolean, description: true for a simulated device; false for a physical test device with read-only access }
                 data_level: { enum: [L0, L1, L2, L3], default: L1 }
-      responses: { '201': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '403': { $ref: '#/components/responses/Error' }, '413': { $ref: '#/components/responses/PayloadTooLarge' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
+                profile_version: { type: string }
+                profile_digest: { type: string, pattern: '^[a-f0-9]{64}$', description: SHA-256 of the canonical Device Profile. It identifies the content; it is not a signature. }
+                firmware_version: { type: string, maxLength: 128 }
+            examples:
+              simulated: { summary: 模拟设备 / Simulated device, value: { device_id: sim-ugv-02, name: 模拟巡检车 02, profile_id: ousif.ugv, adapter_id: ousif-simulator, simulation: true } }
+              physical: { summary: 只读测试设备 / Physical test device, value: { device_id: d1-ultra-lab-01, name: D1 Ultra 实验室 01, profile_id: agibot-d1-ultra-highlevel, adapter_id: agibot-d1-ultra, simulation: false, profile_version: 1.1.0, firmware_version: 0.3.4 } }
+      responses: { '201': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '403': { $ref: '#/components/responses/Error' }, '409': { $ref: '#/components/responses/Error' }, '413': { $ref: '#/components/responses/PayloadTooLarge' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
   /connector/v1/{tenant}/telemetry:
     post:
       operationId: reportTelemetry
+      tags: [Devices]
+      summary: 上报遥测 / Report telemetry
+      description: A repeated message_id is ignored and reported as a duplicate. For a physical test device, listDevices reports OFFLINE when no telemetry arrives within the time the deployment allows.
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       requestBody:
         required: true
@@ -62,11 +105,15 @@ paths:
   /connector/v1/{tenant}/adapters:
     get:
       operationId: listAdapters
+      tags: [Devices]
+      summary: 适配器列表 / List adapters
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
   /connector/v1/{tenant}/adapters/{adapter}/ingest:
     post:
       operationId: ingestAdapterMessage
+      tags: [Devices]
+      summary: 提交厂商原始报文 / Submit a vendor message
       parameters: [{ $ref: '#/components/parameters/Tenant' }, { name: adapter, in: path, required: true, schema: { type: string } }]
       requestBody:
         required: true
@@ -83,11 +130,15 @@ paths:
   /connector/v1/{tenant}/tasks:
     get:
       operationId: listTasks
+      tags: [Tasks]
+      summary: 指令事务列表 / List command transactions
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
     post:
       operationId: dispatchTask
-      description: ACCEPTED is not SUCCEEDED. Replaying the same source, transaction and action with an identical business request returns the existing task; a different request is rejected.
+      tags: [Tasks]
+      summary: 下发指令 / Dispatch a command
+      description: ACCEPTED is not SUCCEEDED. Replaying the same source, transaction and action with an identical business request returns the existing task; a different request is rejected. A physical test device has read-only access and accepts no command, safety.stop included (409 LIVE_CONTROL_UNAVAILABLE); stop it on site.
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       requestBody:
         required: true
@@ -98,13 +149,15 @@ paths:
         '200': { $ref: '#/components/responses/Data' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
-        '409': { description: Lease or idempotency conflict, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '409': { description: 'Lease or idempotency conflict, or a physical test device with read-only access (LIVE_CONTROL_UNAVAILABLE)', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
         '410': { description: Command expired, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
   /connector/v1/{tenant}/tasks/{transaction}/results:
     post:
       operationId: reportTaskResult
+      tags: [Tasks]
+      summary: 回报执行结果 / Report the result of a command
       parameters: [{ $ref: '#/components/parameters/Tenant' }, { name: transaction, in: path, required: true, schema: { type: string } }]
       requestBody:
         required: true
@@ -121,6 +174,9 @@ paths:
   /connector/v1/{tenant}/leases:
     post:
       operationId: acquireLease
+      tags: [Tasks]
+      summary: 申请控制租约 / Acquire a control lease
+      description: A physical test device has read-only access and grants no lease (409 LIVE_CONTROL_UNAVAILABLE).
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       requestBody:
         required: true
@@ -137,6 +193,8 @@ paths:
   /connector/v1/{tenant}/leases/{lease}:
     delete:
       operationId: releaseLease
+      tags: [Tasks]
+      summary: 释放控制租约 / Release a control lease
       parameters: [{ $ref: '#/components/parameters/Tenant' }, { name: lease, in: path, required: true, schema: { type: string } }]
       requestBody:
         content:
@@ -148,6 +206,8 @@ paths:
   /connector/v1/{tenant}/teleop/sessions:
     post:
       operationId: createTeleopSession
+      tags: [Teleoperation]
+      summary: 建立远遥会话 / Create a teleoperation session
       description: Creates an in-memory simulated teleoperation session. Restart invalidates sessions; only adapters declaring a teleop policy are eligible.
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       requestBody:
@@ -164,6 +224,8 @@ paths:
   /connector/v1/{tenant}/teleop/sessions/{session}/heartbeat:
     post:
       operationId: heartbeatTeleopSession
+      tags: [Teleoperation]
+      summary: 远遥心跳与速度指令 / Send a heartbeat with a velocity command
       description: Strictly increasing sequence; server-assigned 250 ms command validity for D1; heartbeat does not create audit records. A 1200 ms heartbeat gap triggers zero velocity and lease release.
       parameters: [{ $ref: '#/components/parameters/Tenant' }, { name: session, in: path, required: true, schema: { type: string } }]
       requestBody:
@@ -187,6 +249,8 @@ paths:
   /connector/v1/{tenant}/teleop/sessions/{session}/action:
     post:
       operationId: dispatchTeleopAction
+      tags: [Teleoperation]
+      summary: 远遥离散动作 / Send a discrete teleoperation action
       parameters: [{ $ref: '#/components/parameters/Tenant' }, { name: session, in: path, required: true, schema: { type: string } }]
       requestBody:
         required: true
@@ -201,6 +265,8 @@ paths:
   /connector/v1/{tenant}/teleop/sessions/{session}/stop:
     post:
       operationId: stopTeleopSession
+      tags: [Teleoperation]
+      summary: 远遥软件停止 / Software stop of a session
       description: Software stop only. It is not a hardware emergency stop and does not replace on-site takeover or emergency-stop procedures.
       parameters: [{ $ref: '#/components/parameters/Tenant' }, { name: session, in: path, required: true, schema: { type: string } }]
       requestBody:
@@ -215,22 +281,30 @@ paths:
   /connector/v1/{tenant}/teleop/sessions/{session}:
     delete:
       operationId: endTeleopSession
+      tags: [Teleoperation]
+      summary: 结束远遥会话 / End a teleoperation session
       parameters: [{ $ref: '#/components/parameters/Tenant' }, { name: session, in: path, required: true, schema: { type: string } }]
       responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '410': { $ref: '#/components/responses/Error' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
   /connector/v1/{tenant}/audit:
     get:
       operationId: listAudit
+      tags: [System]
+      summary: 审计记录 / List audit records
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
   /connector/v1/{tenant}/onboarding/catalog:
     get:
       operationId: getOnboardingCatalog
+      tags: [Onboarding]
+      summary: 接入目录 / Onboarding catalog
       description: Built-in and tenant-custom device types, required and optional parameters, scene roles, discovery paths and the admission-gate sequence.
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
   /connector/v1/{tenant}/onboarding/device-types:
     post:
       operationId: createCustomDeviceType
+      tags: [Onboarding]
+      summary: 新建设备类型 / Create a custom device type
       description: Creates a tenant-scoped custom type bound to the generic simulator. Credential-bearing parameter names are rejected.
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       requestBody:
@@ -261,10 +335,14 @@ paths:
   /connector/v1/{tenant}/onboarding/sessions:
     get:
       operationId: listOnboardingSessions
+      tags: [Onboarding]
+      summary: 接入会话列表 / List onboarding sessions
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
     post:
       operationId: createOnboardingSession
+      tags: [Onboarding]
+      summary: 创建接入会话 / Create an onboarding session
       description: Generates the Device Profile declared in schemas/device-profile.schema.json. The profile digest is not a signature or authorization.
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       requestBody:
@@ -287,11 +365,15 @@ paths:
   /connector/v1/{tenant}/onboarding/sessions/{session}:
     get:
       operationId: getOnboardingSession
+      tags: [Onboarding]
+      summary: 查看接入会话 / Get an onboarding session
       parameters: [{ $ref: '#/components/parameters/Tenant' }, { name: session, in: path, required: true, schema: { type: string } }]
       responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '404': { $ref: '#/components/responses/Error' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
   /connector/v1/{tenant}/onboarding/sessions/{session}/self-check:
     post:
       operationId: runOnboardingSelfCheck
+      tags: [Onboarding]
+      summary: 运行启动自检 / Run the start-up self-check
       description: Offline PASS permits only cached policy and local safety behavior. It never grants new online privileges.
       parameters: [{ $ref: '#/components/parameters/Tenant' }, { name: session, in: path, required: true, schema: { type: string } }]
       requestBody:
@@ -306,12 +388,16 @@ paths:
   /connector/v1/{tenant}/onboarding/sessions/{session}/connectivity:
     post:
       operationId: verifyOnboardingConnectivity
+      tags: [Onboarding]
+      summary: 验证连通 / Verify connectivity
       description: Connects only the simulated adapter and records measured processing time. No live device is contacted.
       parameters: [{ $ref: '#/components/parameters/Tenant' }, { name: session, in: path, required: true, schema: { type: string } }]
       responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '409': { $ref: '#/components/responses/Error' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
   /connector/v1/{tenant}/onboarding/sessions/{session}/scenario-check:
     post:
       operationId: runOnboardingScenarioCheck
+      tags: [Onboarding]
+      summary: 验证场景角色 / Check a scenario role
       description: Verifies the declared role, creates a new-device probe and runs existing simulated scene participants with terminal evidence.
       parameters: [{ $ref: '#/components/parameters/Tenant' }, { name: session, in: path, required: true, schema: { type: string } }]
       requestBody:
@@ -328,15 +414,21 @@ paths:
   /connector/v1/{tenant}/scenarios/{scene}/run:
     post:
       operationId: runScenario
+      tags: [Scenarios]
+      summary: 运行演示场景 / Run a demonstration scenario
       parameters: [{ $ref: '#/components/parameters/Tenant' }, { name: scene, in: path, required: true, schema: { enum: [S1, S2, S3, S4] } }]
       responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
   /connector/v1/{tenant}/authorizations:
     get:
       operationId: listAuthorizations
+      tags: [Authorization]
+      summary: 授权列表 / List authorizations
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
     post:
       operationId: issueSimulatedAuthorization
+      tags: [Authorization]
+      summary: 签发模拟授权 / Issue a simulated authorization
       description: Issues only a simulated policy grant, never formal certification or live-device authorization.
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       requestBody: { $ref: '#/components/requestBodies/AuthorizationIssue' }
@@ -344,11 +436,15 @@ paths:
   /connector/v1/{tenant}/authorizations/{authorization}:
     get:
       operationId: getAuthorization
+      tags: [Authorization]
+      summary: 查看授权 / Get an authorization
       parameters: [{ $ref: '#/components/parameters/Tenant' }, { name: authorization, in: path, required: true, schema: { type: string } }]
       responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '404': { $ref: '#/components/responses/Error' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
   /connector/v1/{tenant}/authorizations/{authorization}/verify:
     post:
       operationId: verifyAuthorization
+      tags: [Authorization]
+      summary: 校验授权 / Verify an authorization
       description: Offline checks fail closed for expiry, clock error, stale revocation observations, changed Profiles and replay.
       parameters: [{ $ref: '#/components/parameters/Tenant' }, { name: authorization, in: path, required: true, schema: { type: string } }]
       requestBody: { $ref: '#/components/requestBodies/AuthorizationVerify' }
@@ -356,16 +452,22 @@ paths:
   /connector/v1/{tenant}/authorizations/{authorization}/revoke:
     post:
       operationId: revokeAuthorization
+      tags: [Authorization]
+      summary: 撤销授权 / Revoke an authorization
       parameters: [{ $ref: '#/components/parameters/Tenant' }, { name: authorization, in: path, required: true, schema: { type: string } }]
       requestBody: { $ref: '#/components/requestBodies/JsonObject' }
       responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '404': { $ref: '#/components/responses/Error' }, '413': { $ref: '#/components/responses/PayloadTooLarge' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
   /connector/v1/{tenant}/coordination-domains:
     get:
       operationId: listCoordinationDomains
+      tags: [Authorization]
+      summary: 协同域列表 / List coordination domains
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
     post:
       operationId: createCoordinationDomain
+      tags: [Authorization]
+      summary: 创建协同域 / Create a coordination domain
       description: Requires 2–16 members with independent device, role, operator and simulated authorization bindings.
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       requestBody: { $ref: '#/components/requestBodies/JsonObject' }
@@ -373,6 +475,8 @@ paths:
   /connector/v1/{tenant}/coordination-domains/{domain}/execute:
     post:
       operationId: executeCoordinationDomain
+      tags: [Authorization]
+      summary: 执行协同动作 / Execute a coordinated action
       description: Returns SIMULATED_ACCEPTED only after every member passes; rejected decisions never imply partial physical execution.
       parameters: [{ $ref: '#/components/parameters/Tenant' }, { name: domain, in: path, required: true, schema: { type: string } }]
       requestBody: { $ref: '#/components/requestBodies/JsonObject' }
@@ -380,6 +484,8 @@ paths:
   /connector/v1/{tenant}/northbound/tasks:
     post:
       operationId: planNorthboundTask
+      tags: [Authorization]
+      summary: 匹配北向任务与设备能力 / Match a northbound task to device capabilities
       description: Creates a capability plan only; authorization_required=true and execution_granted=false.
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       requestBody: { $ref: '#/components/requestBodies/JsonObject' }
@@ -387,10 +493,14 @@ paths:
   /connector/v1/{tenant}/model-adapters:
     get:
       operationId: listModelAdapters
+      tags: [Authorization]
+      summary: 模型适配器列表 / List model adapters
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
     post:
       operationId: registerModelAdapter
+      tags: [Authorization]
+      summary: 提交模型适配器审核 / Submit a model adapter for review
       description: Registers a REVIEW_REQUIRED candidate; connection and dispatch remain disabled.
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       requestBody: { $ref: '#/components/requestBodies/JsonObject' }
@@ -398,21 +508,29 @@ paths:
   /connector/v1/{tenant}/risk/catalog:
     get:
       operationId: getRiskCatalog
+      tags: [Risk]
+      summary: 风险目录 / Risk catalog
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
   /connector/v1/{tenant}/risk/events:
     get:
       operationId: listRiskEvents
+      tags: [Risk]
+      summary: 风险事件列表 / List risk events
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
     post:
       operationId: createRiskEvent
+      tags: [Risk]
+      summary: 登记风险事件 / Create a risk event
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       requestBody: { $ref: '#/components/requestBodies/RiskEvent' }
       responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '404': { $ref: '#/components/responses/Error' }, '413': { $ref: '#/components/responses/PayloadTooLarge' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
   /connector/v1/{tenant}/risk/events/{event}/assess:
     post:
       operationId: assessRiskEvent
+      tags: [Risk]
+      summary: 评估风险事件 / Assess a risk event
       description: Uses a versioned demonstration prioritization rule, not an actuarial model or device-control output.
       parameters: [{ $ref: '#/components/parameters/Tenant' }, { name: event, in: path, required: true, schema: { type: string } }]
       requestBody: { $ref: '#/components/requestBodies/JsonObject' }
@@ -420,38 +538,52 @@ paths:
   /connector/v1/{tenant}/risk/mitigations:
     get:
       operationId: listMitigations
+      tags: [Risk]
+      summary: 减量措施列表 / List mitigations
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
     post:
       operationId: createMitigation
+      tags: [Risk]
+      summary: 新建减量措施 / Create a mitigation
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       requestBody: { $ref: '#/components/requestBodies/JsonObject' }
       responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '409': { $ref: '#/components/responses/Error' }, '413': { $ref: '#/components/responses/PayloadTooLarge' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
   /connector/v1/{tenant}/risk/mitigations/{mitigation}/complete:
     post:
       operationId: completeMitigation
+      tags: [Risk]
+      summary: 完成减量措施 / Complete a mitigation
       parameters: [{ $ref: '#/components/parameters/Tenant' }, { name: mitigation, in: path, required: true, schema: { type: string } }]
       requestBody: { $ref: '#/components/requestBodies/JsonObject' }
       responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '404': { $ref: '#/components/responses/Error' }, '413': { $ref: '#/components/responses/PayloadTooLarge' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
   /connector/v1/{tenant}/insurance/providers:
     get:
       operationId: listInsuranceProviders
+      tags: [Insurance]
+      summary: 保险机构列表 / List insurers
       description: Returns the explicitly simulated provider only.
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
   /connector/v1/{tenant}/insurance/policies:
     get:
       operationId: listPolicies
+      tags: [Insurance]
+      summary: 保单列表 / List policies
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
     post:
       operationId: createPolicy
+      tags: [Insurance]
+      summary: 登记模拟保单 / Create a simulated policy
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       requestBody: { $ref: '#/components/requestBodies/Policy' }
       responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '413': { $ref: '#/components/responses/PayloadTooLarge' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
   /connector/v1/{tenant}/insurance/coverage/check:
     post:
       operationId: checkCoverage
+      tags: [Insurance]
+      summary: 保障范围检查 / Check coverage
       description: Prechecks eligibility for human review; does not determine insurance coverage or liability.
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       requestBody: { $ref: '#/components/requestBodies/JsonObject' }
@@ -459,16 +591,22 @@ paths:
   /connector/v1/{tenant}/insurance/claims:
     get:
       operationId: listClaims
+      tags: [Insurance]
+      summary: 报案列表 / List claims
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
     post:
       operationId: createClaim
+      tags: [Insurance]
+      summary: 新建报案材料 / Create a claim
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       requestBody: { $ref: '#/components/requestBodies/Claim' }
       responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '409': { $ref: '#/components/responses/Error' }, '413': { $ref: '#/components/responses/PayloadTooLarge' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
   /connector/v1/{tenant}/insurance/claims/{claim}/submit:
     post:
       operationId: submitClaim
+      tags: [Insurance]
+      summary: 提交报案材料 / Submit a claim
       description: Produces only a simulated receipt and PENDING_INSURER_REVIEW; no live insurer decision is made.
       parameters: [{ $ref: '#/components/parameters/Tenant' }, { name: claim, in: path, required: true, schema: { type: string } }]
       requestBody: { $ref: '#/components/requestBodies/JsonObject' }
@@ -476,28 +614,38 @@ paths:
   /connector/v1/{tenant}/insurance/platform/bootstrap:
     get:
       operationId: getInsurancePlatformBootstrap
+      tags: [Insurance platform]
+      summary: 保险中台初始数据 / Insurance platform bootstrap data
       description: Aggregates the simulation catalog, counts, all platform collections, existing simulated policies and providers in one request. No live insurer is connected.
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
   /connector/v1/{tenant}/insurance/platform/catalog:
     get:
       operationId: getInsurancePlatformCatalog
+      tags: [Insurance platform]
+      summary: 保险中台目录 / Insurance platform catalog
       description: Returns organization roles, asset classes, component types, import resources and explicit simulation and automation boundaries.
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
   /connector/v1/{tenant}/insurance/platform/overview:
     get:
       operationId: getInsurancePlatformOverview
+      tags: [Insurance platform]
+      summary: 保险中台概览 / Insurance platform overview
       description: Returns tenant-scoped counts and database projection status. Counts are operational observations, not actuarial or certification results.
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
   /connector/v1/{tenant}/insurance/platform/organizations:
     get:
       operationId: listInsuranceOrganizations
+      tags: [Insurance platform]
+      summary: 机构列表 / List organizations
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
     post:
       operationId: registerInsuranceOrganization
+      tags: [Insurance platform]
+      summary: 登记机构 / Register an organization
       description: Records a declared organization. A registration reference or VERIFIED credential is not a license verification by OUSIF.
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       requestBody: { required: true, content: { application/json: { schema: { $ref: 'schemas/insurance-platform.schema.json#/$defs/OrganizationInput' } } } }
@@ -505,20 +653,28 @@ paths:
   /connector/v1/{tenant}/insurance/platform/models:
     get:
       operationId: listInsuranceModels
+      tags: [Insurance platform]
+      summary: 整机型号列表 / List product models
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
     post:
       operationId: registerInsuranceModel
+      tags: [Insurance platform]
+      summary: 登记整机型号 / Register a product model
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       requestBody: { required: true, content: { application/json: { schema: { $ref: 'schemas/insurance-platform.schema.json#/$defs/ModelInput' } } } }
       responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '404': { $ref: '#/components/responses/Error' }, '409': { $ref: '#/components/responses/Error' }, '413': { $ref: '#/components/responses/PayloadTooLarge' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
   /connector/v1/{tenant}/insurance/platform/assets:
     get:
       operationId: listInsuranceAssets
+      tags: [Insurance platform]
+      summary: 整机资产列表 / List assets
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
     post:
       operationId: registerInsuranceAsset
+      tags: [Insurance platform]
+      summary: 登记整机资产 / Register an asset
       description: Links a declared asset to an existing model and, optionally, a registered simulated connector device. Regulatory identifiers remain separate from internal identifiers.
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       requestBody: { required: true, content: { application/json: { schema: { $ref: 'schemas/insurance-platform.schema.json#/$defs/AssetInput' } } } }
@@ -526,32 +682,44 @@ paths:
   /connector/v1/{tenant}/insurance/platform/assets/{asset}/dossier:
     get:
       operationId: getInsuranceAssetDossier
+      tags: [Insurance platform]
+      summary: 整机资产档案 / Get the dossier of an asset
       description: Exports one simulated asset dossier with model, owner, components, runtime, inspections, maintenance, service plans, policies and risk events.
       parameters: [{ $ref: '#/components/parameters/Tenant' }, { name: asset, in: path, required: true, schema: { type: string } }]
       responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '404': { $ref: '#/components/responses/Error' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
   /connector/v1/{tenant}/insurance/platform/components:
     get:
       operationId: listInsuranceComponentModels
+      tags: [Insurance platform]
+      summary: 零部件型号列表 / List component models
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
     post:
       operationId: registerInsuranceComponentModel
+      tags: [Insurance platform]
+      summary: 登记零部件型号 / Register a component model
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       requestBody: { required: true, content: { application/json: { schema: { $ref: 'schemas/insurance-platform.schema.json#/$defs/ComponentModelInput' } } } }
       responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '404': { $ref: '#/components/responses/Error' }, '409': { $ref: '#/components/responses/Error' }, '413': { $ref: '#/components/responses/PayloadTooLarge' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
   /connector/v1/{tenant}/insurance/platform/component-instances:
     get:
       operationId: listInsuranceComponentInstances
+      tags: [Insurance platform]
+      summary: 零部件实例列表 / List component instances
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
     post:
       operationId: registerInsuranceComponentInstance
+      tags: [Insurance platform]
+      summary: 登记零部件实例 / Register a component instance
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       requestBody: { required: true, content: { application/json: { schema: { $ref: 'schemas/insurance-platform.schema.json#/$defs/ComponentInstanceInput' } } } }
       responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '404': { $ref: '#/components/responses/Error' }, '409': { $ref: '#/components/responses/Error' }, '413': { $ref: '#/components/responses/PayloadTooLarge' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
   /connector/v1/{tenant}/insurance/platform/component-actions:
     post:
       operationId: recordInsuranceComponentAction
+      tags: [Insurance platform]
+      summary: 记录零部件装拆 / Record a component installation or removal
       description: Records installation, removal, replacement, calibration or inspection with asset, component instance, operator, work order and evidence references.
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       requestBody: { required: true, content: { application/json: { schema: { $ref: 'schemas/insurance-platform.schema.json#/$defs/ComponentActionInput' } } } }
@@ -559,15 +727,21 @@ paths:
   /connector/v1/{tenant}/insurance/platform/installations:
     get:
       operationId: listInsuranceComponentActions
+      tags: [Insurance platform]
+      summary: 零部件装拆记录 / List component installations and removals
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
   /connector/v1/{tenant}/insurance/platform/operators:
     get:
       operationId: listInsuranceOperators
+      tags: [Insurance platform]
+      summary: 操作者列表 / List operators
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
     post:
       operationId: registerInsuranceOperator
+      tags: [Insurance platform]
+      summary: 登记操作者 / Register an operator
       description: Creates a pseudonymous operator record with purpose, privacy notice and retention deadline; it does not collect identity-card or financial-account data.
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       requestBody: { required: true, content: { application/json: { schema: { $ref: 'schemas/insurance-platform.schema.json#/$defs/OperatorInput' } } } }
@@ -575,10 +749,14 @@ paths:
   /connector/v1/{tenant}/insurance/platform/credentials:
     get:
       operationId: listInsuranceCredentials
+      tags: [Insurance platform]
+      summary: 资质列表 / List credentials
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
     post:
       operationId: registerInsuranceCredential
+      tags: [Insurance platform]
+      summary: 登记资质 / Register a credential
       description: Records a credential reference, issuer, validity and declared scope. Scope and issuer capability must be verified independently.
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       requestBody: { required: true, content: { application/json: { schema: { $ref: 'schemas/insurance-platform.schema.json#/$defs/CredentialInput' } } } }
@@ -586,10 +764,14 @@ paths:
   /connector/v1/{tenant}/insurance/platform/observations:
     get:
       operationId: listInsuranceObservations
+      tags: [Insurance platform]
+      summary: 运行记录列表 / List operating observations
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
     post:
       operationId: recordInsuranceObservation
+      tags: [Insurance platform]
+      summary: 记录运行数据 / Record an operating observation
       description: Records a simulated runtime observation linked to an asset and pseudonymous operator. It does not execute device control.
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       requestBody: { required: true, content: { application/json: { schema: { $ref: 'schemas/insurance-platform.schema.json#/$defs/ObservationInput' } } } }
@@ -597,10 +779,14 @@ paths:
   /connector/v1/{tenant}/insurance/platform/inspections:
     get:
       operationId: listInsuranceInspections
+      tags: [Insurance platform]
+      summary: 检测记录列表 / List inspections
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
     post:
       operationId: recordInsuranceInspection
+      tags: [Insurance platform]
+      summary: 记录检测 / Record an inspection
       description: Stores a simulated inspection-report reference. DECLARED or VERIFIED in this draft never replaces regulator, certification-body or laboratory verification.
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       requestBody: { required: true, content: { application/json: { schema: { $ref: 'schemas/insurance-platform.schema.json#/$defs/InspectionInput' } } } }
@@ -608,6 +794,8 @@ paths:
   /connector/v1/{tenant}/insurance/platform/inspections/{inspection}/risk-link:
     post:
       operationId: linkInsuranceInspectionRisk
+      tags: [Insurance platform]
+      summary: 检测关联风险事件 / Link an inspection to a risk event
       description: For a non-PASS inspection linked to a connector device, creates or returns the existing simulated risk event, demonstration assessment and mitigation. No coverage decision or device control follows automatically.
       parameters: [{ $ref: '#/components/parameters/Tenant' }, { name: inspection, in: path, required: true, schema: { type: string } }]
       requestBody: { required: true, content: { application/json: { schema: { $ref: 'schemas/insurance-platform.schema.json#/$defs/InspectionRiskLinkInput' } } } }
@@ -615,16 +803,22 @@ paths:
   /connector/v1/{tenant}/insurance/platform/maintenance:
     get:
       operationId: listInsuranceMaintenance
+      tags: [Insurance platform]
+      summary: 维保工单列表 / List maintenance work orders
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
     post:
       operationId: createInsuranceMaintenance
+      tags: [Insurance platform]
+      summary: 新建维保工单 / Create a maintenance work order
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       requestBody: { required: true, content: { application/json: { schema: { $ref: 'schemas/insurance-platform.schema.json#/$defs/MaintenanceInput' } } } }
       responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '404': { $ref: '#/components/responses/Error' }, '409': { $ref: '#/components/responses/Error' }, '413': { $ref: '#/components/responses/PayloadTooLarge' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
   /connector/v1/{tenant}/insurance/platform/maintenance/{workorder}/complete:
     post:
       operationId: completeInsuranceMaintenance
+      tags: [Insurance platform]
+      summary: 完成维保工单 / Complete a maintenance work order
       description: Completes a simulated work order with the actual completer, completion evidence, calibration and residual-disposition state.
       parameters: [{ $ref: '#/components/parameters/Tenant' }, { name: workorder, in: path, required: true, schema: { type: string } }]
       requestBody: { required: true, content: { application/json: { schema: { $ref: 'schemas/insurance-platform.schema.json#/$defs/MaintenanceCompletionInput' } } } }
@@ -632,10 +826,14 @@ paths:
   /connector/v1/{tenant}/insurance/platform/service-plans:
     get:
       operationId: listInsuranceServicePlans
+      tags: [Insurance platform]
+      summary: 服务方案列表 / List service plans
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
     post:
       operationId: registerInsuranceServicePlan
+      tags: [Insurance platform]
+      summary: 登记服务方案 / Register a service plan
       description: Separately models warranty, extended warranty, service contract, maintenance package and insurance-policy plan types; one does not imply another.
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       requestBody: { required: true, content: { application/json: { schema: { $ref: 'schemas/insurance-platform.schema.json#/$defs/ServicePlanInput' } } } }
@@ -643,10 +841,14 @@ paths:
   /connector/v1/{tenant}/insurance/platform/products:
     get:
       operationId: listInsuranceProducts
+      tags: [Insurance platform]
+      summary: 保险产品列表 / List insurance products
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
     post:
       operationId: registerInsuranceProduct
+      tags: [Insurance platform]
+      summary: 登记保险产品 / Register an insurance product
       description: Registers a simulated product and terms version with regulatory_filing_state=NOT_VERIFIED, automatic_pricing=false and automatic_underwriting=false.
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       requestBody: { required: true, content: { application/json: { schema: { $ref: 'schemas/insurance-platform.schema.json#/$defs/InsuranceProductInput' } } } }
@@ -654,10 +856,14 @@ paths:
   /connector/v1/{tenant}/insurance/platform/partner-links:
     get:
       operationId: listInsurancePartnerLinks
+      tags: [Insurance platform]
+      summary: 合作对接列表 / List partner links
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
     post:
       operationId: registerInsurancePartnerLink
+      tags: [Insurance platform]
+      summary: 登记合作对接 / Register a partner link
       description: Records a declared or independently verified relationship. PUBLIC_APPROVED requires separate authorization; PRIVATE is the default.
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       requestBody: { required: true, content: { application/json: { schema: { $ref: 'schemas/insurance-platform.schema.json#/$defs/PartnerLinkInput' } } } }
@@ -665,10 +871,14 @@ paths:
   /connector/v1/{tenant}/insurance/platform/imports:
     get:
       operationId: listInsuranceImportBatches
+      tags: [Insurance platform]
+      summary: 导入批次列表 / List import batches
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
     post:
       operationId: importInsuranceRecords
+      tags: [Insurance platform]
+      summary: 批量导入 / Import records
       description: Validates or imports 1–500 records. dry_run defaults to true. Formal writes may be COMPLETED, PARTIAL or FAILED; row errors are returned explicitly.
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       requestBody: { required: true, content: { application/json: { schema: { $ref: 'schemas/insurance-platform.schema.json#/$defs/ImportInput' } } } }
@@ -676,6 +886,8 @@ paths:
   /connector/v1/{tenant}/insurance/platform/interventions:
     get:
       operationId: listInsuranceInterventions
+      tags: [Insurance platform]
+      summary: 干预记录列表 / List interventions
       parameters: [{ $ref: '#/components/parameters/Tenant' }]
       responses: { '200': { $ref: '#/components/responses/Data' }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' }, '429': { $ref: '#/components/responses/TooManyRequests' } }
 components:

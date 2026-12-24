@@ -23,10 +23,11 @@ This repository follows the revised *OUSIF System Architecture Plan*, *OUSIF Con
 |---|---|
 | `ousif/v1/ousif_v1.proto` | Protobuf semantic baseline for the unified envelope, devices, capabilities, telemetry, commands, results and leases |
 | `schemas/envelope.schema.json` | JSON Schema Draft 2020-12 validation definition for JSON messages |
-| `schemas/device-profile.schema.json` | CR-014 Device Profile structure for identity, capabilities, performance, interfaces, collaboration, security and self-check inputs |
-| `examples/device-profile.ugv.json` | Complete downloadable and validatable UGV Device Profile example |
-| `scripts/check-device-profile.mjs` | Ajv-based Draft 2020-12 positive-example validation and three negative checks |
-| `openapi.yaml` | Northbound REST API: 65 paths and 89 operations, including D1/X2, authorization, risk and 37 insurance-platform operations; every operation declares the shared error responses |
+| `schemas/device-profile.schema.json` | CR-014 Device Profile: identity, capabilities, performance, interfaces, collaboration and security; separate rules for simulated devices and physical devices under read-only test |
+| `examples/device-profile.ugv.json` | Complete Profile of a simulated device (UGV) |
+| `examples/device-profile.agibot-d1-ultra.json`, `examples/device-profile.agibot-x2-ultra.json` | Complete Profiles of physical devices under read-only test (AgiBot D1 Ultra, Lingxi X2 Ultra) |
+| `scripts/check-device-profile.mjs` | Validates 3 complete examples and 11 negative cases; also validates your own files |
+| `openapi.yaml` | Northbound REST API: 65 paths and 89 operations, including D1/X2, authorization, risk and 37 insurance-platform operations; every operation has a tag, a bilingual summary and the shared error responses |
 | `schemas/insurance-platform.schema.json` | Request schemas for organizations, assets, components, operators, observations, inspections, maintenance, service plans, products, partnerships and imports |
 | `scripts/check-insurance-platform.mjs` | OpenAPI syntax, Draft 2020-12 request models, path and operation counts, and 37 insurance operations |
 | `scripts/check-responses.mjs` | The shared error responses (400, 401, 413, 429) of every operation and the MQTT transport profile version |
@@ -39,6 +40,29 @@ This repository follows the revised *OUSIF System Architecture Plan*, *OUSIF Con
 | `examples/cr012/messages.json` | Five complete positive messages with registry records |
 | `examples/cr012/cases.json` | Five positive + 18 negative migration cases |
 | `scripts/check-cr012.mjs` | Mapping, schema-link, fixture, case and safety-invariant checks |
+
+## Device Profile: simulated and physical devices
+
+One Profile describes one device. `security.trust_state` decides which rules apply:
+
+| Field | Simulated device | Physical device under read-only test |
+| --- | --- | --- |
+| `profile_version` | `1.0.0-draft` or `1.1.0` | `1.1.0` |
+| `security.trust_state` | `SIMULATED_UNTRUSTED` | `TEST_UNTRUSTED` |
+| `security.profile_signature` | `UNSIGNED_SIMULATION` | `UNSIGNED_TEST` |
+| `security.identity_mode` | `SIMULATED` or `MTLS_*` | `API_KEY` or `MTLS_*` |
+| `capabilities.actions` | standard actions | only `["status.query"]` |
+| `interfaces.endpoint` | `sim://…` | the device address as seen by the edge host |
+| `integration` | absent | required: `stage`, `vendor_sdk`, `onsite_stop` |
+
+Validate a file before submitting it:
+
+```bash
+npm ci
+npm run check:device-profile -- your-file.json
+```
+
+Physical devices have read-only access for now: the connector receives state and sends no command, not even a software stop. The [device integration manuals](https://github.com/OUSIF-ose/ousif-docs/tree/main/devices) in `ousif-docs` cover wiring, the vendor SDK and state reporting.
 
 ## Conflicts resolved by this draft
 
@@ -53,7 +77,7 @@ These changes are **revision candidates** and do not imply approval by the respo
 
 ## Current validation
 
-The current contracts have passed Protobuf parsing and syntax parsing of OpenAPI, AsyncAPI and JSON Schema. CR-014 adds `scripts/check-device-profile.mjs`, which uses Ajv to validate a complete Device Profile against Draft 2020-12 and verifies rejection of missing local safety, unknown actions and enabled credential fields. `scripts/check-insurance-platform.mjs` uses YAML, Ajv and ajv-formats to validate insurance request schemas, check the counts of 65 paths, 89 operations and 37 insurance-platform operations, and exercise negative cases for invalid roles, empty/oversized imports and invalid battery values. `scripts/check-responses.mjs` checks the shared error responses: every operation declares 429, the 88 operations other than `health` declare 400 and 401, and the 47 operations with a request body declare 413; the API key is optional at the root. This repository checks the specification only and never reads an implementation's source code; each implementation checks itself against a pinned specification version. Cross-language compilation, more examples, generated-prose comparison and live-device behavior tests remain subsequent work. Successful parsing is not a substitute for semantic review.
+The current contracts have passed Protobuf parsing and syntax parsing of OpenAPI, AsyncAPI and JSON Schema. CR-014 adds `scripts/check-device-profile.mjs`, which uses Ajv to validate 3 complete Device Profiles against Draft 2020-12 and verifies that 11 kinds of mistakes are rejected, including missing local safety, enabled credential fields, and a physical device that declares a motion action or no on-site stop. `scripts/check-insurance-platform.mjs` uses YAML, Ajv and ajv-formats to validate insurance request schemas, check the counts of 65 paths, 89 operations and 37 insurance-platform operations, and exercise negative cases for invalid roles, empty/oversized imports and invalid battery values. `scripts/check-responses.mjs` checks the shared error responses: every operation declares 429, the 88 operations other than `health` declare 400 and 401, and the 47 operations with a request body declare 413; the API key is optional at the root. This repository checks the specification only and never reads an implementation's source code; each implementation checks itself against a pinned specification version. Cross-language compilation, more examples, generated-prose comparison and live-device behavior tests remain subsequent work. Successful parsing is not a substitute for semantic review.
 
 `scripts/check-bilingual.mjs` checks reciprocal links, shared identifiers, data-level ranges, the blueprint target topic, the legacy topic, evidence semantics and required sections across the Chinese and English versions. `scripts/check-cr012.mjs` additionally checks the mapping schema link, five complete messages, 23 positive / negative cases, field preservation and the publication prohibition. The complete bilingual CR is available in `ousif-docs/CR-012_TOPIC_MIGRATION.md`.
 
