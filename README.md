@@ -1,5 +1,10 @@
 # OUSIF Protocol Spec
 
+[![Checks](https://github.com/OUSIF-ose/ousif-protocol-spec/actions/workflows/check-bilingual.yml/badge.svg?branch=main)](https://github.com/OUSIF-ose/ousif-protocol-spec/actions/workflows/check-bilingual.yml)
+[![Release](https://img.shields.io/github/v/release/OUSIF-ose/ousif-protocol-spec?label=release)](https://github.com/OUSIF-ose/ousif-protocol-spec/releases/latest)
+[![Code license](https://img.shields.io/badge/code_and_schemas-Apache--2.0-blue)](LICENSE)
+[![Documentation license](https://img.shields.io/badge/specification_text-CC_BY_4.0-blue)](LICENSE-CC-BY-4.0)
+
 > OUSIF 消息、设备、能力、命令事务、租约与传输边界的机器可读契约草案。
 >
 > 双名口径：**Open Unmanned Systems Interconnection Framework** 面向系统与场景互联；**Open Unmanned Systems Interface Framework** 面向产品接口标准化。二者共用同一套 `.proto` 契约。

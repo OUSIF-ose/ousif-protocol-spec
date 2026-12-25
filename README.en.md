@@ -1,5 +1,10 @@
 # OUSIF Protocol Spec
 
+[![Checks](https://github.com/OUSIF-ose/ousif-protocol-spec/actions/workflows/check-bilingual.yml/badge.svg?branch=main)](https://github.com/OUSIF-ose/ousif-protocol-spec/actions/workflows/check-bilingual.yml)
+[![Release](https://img.shields.io/github/v/release/OUSIF-ose/ousif-protocol-spec?label=release)](https://github.com/OUSIF-ose/ousif-protocol-spec/releases/latest)
+[![Code license](https://img.shields.io/badge/code_and_schemas-Apache--2.0-blue)](LICENSE)
+[![Documentation license](https://img.shields.io/badge/specification_text-CC_BY_4.0-blue)](LICENSE-CC-BY-4.0)
+
 > Machine-readable contract drafts for OUSIF messages, devices, capabilities, command transactions, leases and transport boundaries.
 >
 > Dual naming: **Open Unmanned Systems Interconnection Framework** addresses system and scenario interconnection; **Open Unmanned Systems Interface Framework** addresses product-interface standardization. Both names share the same `.proto` contracts.
